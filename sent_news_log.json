@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-01",
   "__recent_titles__": [
-    "JPMorgan: Bitcoin-Kapitulation durch Rekord-NAV-Abschlag",
-    "AI-Rout: Nasdaq sinkt nach DeepSeeks China-Schock",
-    "S&P 500 in Korrektur – Bear Market nicht zwingend",
-    "Prediction Markets: OpenAI-IPO rückt in zweite H1 2027",
-    "Russischer Milliardenär als Tether-Großaktionär enthüllt",
     "AI-Nutzung explodiert, aber Spending stagniert seit Oktober",
     "Bitcoin beendet sieben Wochen Verlust-Serie",
     "Halbleiterexporte überholen Öl & Gas erstmals 2026",
@@ -61,7 +56,12 @@
     "Börsen halten $13,9B Bitcoin außerhalb Cold Storage",
     "Mercado Bitcoin reaktiviert Services nach $49M-Hack",
     "Spot-Bitcoin-ETFs verzeichnen Rekord-Outflows",
-    "CFTC-Nominierte passieren Senate Committee Abstimmung"
+    "CFTC-Nominierte passieren Senate Committee Abstimmung",
+    "Netmarble und Kakao bauen Stablecoin-Zahlungsökosystem für Games",
+    "Demokraten fordern breites Prediction-Market-Verbot für Beamte",
+    "Bitmine kauft 7.640 ETH – hält jetzt 4,98% des Ethereum-Angebots",
+    "China beschränkt Export von Robotik-Technologie",
+    "Bitcoin bei $60K – Anthropic-Verschlüsselungspanik als theoretisch entschärft"
   ],
   "c5f7bd2ae3773dbcf738562e1acab9da": "2026-11-28T13:44:04.051778",
   "dec639cc2ab432e339bec89cc3a6bce7": "2026-11-28T13:44:04.051778",
@@ -308,5 +308,20 @@
   "74b192926802e816b73b03c6b6dec82f": "2026-12-01T05:21:31.199059",
   "ec3c035971cca8708c9b0b4d36431d2b": "2026-12-01T05:21:31.199059",
   "ec118e6150fa063d7022b32b32d11dd8": "2026-12-01T05:21:31.199059",
-  "64ad64a4b0ac10e6c8f67ec38d97197f": "2026-12-01T05:21:31.199059"
+  "64ad64a4b0ac10e6c8f67ec38d97197f": "2026-12-01T05:21:31.199059",
+  "c6ced1a276a2b15c65a5b3713898d87e": "2026-12-01T08:27:18.579976",
+  "1e70aa2d73576a315f9ae9a8abfab45c": "2026-12-01T08:27:18.579976",
+  "84319bed3e2e427573a83a78884a9ca6": "2026-12-01T08:27:18.579976",
+  "28edec8044f98739f3a4397beef0f79e": "2026-12-01T08:27:18.579976",
+  "b570311484185cf3eb06174a900bdc51": "2026-12-01T08:27:18.579976",
+  "3b0607da6c997c28826fa916ec2919f8": "2026-12-01T08:27:18.579976",
+  "b0c692b1dc106b4f89f7e06ec30dd82d": "2026-12-01T08:27:18.579976",
+  "fdc2d69706e6e4bc43f0d822d1369085": "2026-12-01T08:27:18.579976",
+  "1b1c0da35efd5150bb3bbe451cf9f9af": "2026-12-01T08:27:18.579976",
+  "77f77f02e041d0190b2fce5fa0a3ddee": "2026-12-01T08:27:18.579976",
+  "9fab25efb7b7b60e775803506840d9b3": "2026-12-01T08:27:18.579976",
+  "02f4f6c479c6fe69c78fb3dfd6293316": "2026-12-01T08:27:18.579976",
+  "c7d0ccbf642d62a0968d9390641b8df3": "2026-12-01T08:27:18.579976",
+  "4acfa6c25c2c129a05aa021eadcc510f": "2026-12-01T08:27:18.579976",
+  "f9259523243dd7406677b2da564430ca": "2026-12-01T08:27:18.579976"
 }
