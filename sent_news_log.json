@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-03",
   "__recent_titles__": [
-    "Russische Sanktions-Umgehung über Krypto wächst, EU-Kapazität angespannt",
-    "Prediction-Market-Verbote: Kalshi kämpft gegen staatliche Klagen",
-    "Demokraten zielen auf Tech-Milliardärs-Steuerschlupfloch",
-    "Japan erleidet beispiellose AI-gestützte Cyberanschläge",
-    "Schweiz lockert strikte Rüstungsexportgesetze",
     "Binance leert Bitcoin-Notfallfonds nach 15.000-BTC-Kauf",
     "Malaysia genehmigt ersten Spot-Bitcoin-ETF für Privatanleger",
     "Frankreich erhöht geplante Krypto-Plattform-Bußgelder 2027",
@@ -61,7 +56,12 @@
     "Kalifornien verklagt Kalshi als illegales Glücksspiel",
     "B2C2 erhält New-York-Krypto-Lizenz unter Regulierung",
     "USDC dominiert regulierten EU-Stablecoin-Markt mit 95%",
-    "Südkorea verschiebt Krypto-Steuer bis 2029"
+    "Südkorea verschiebt Krypto-Steuer bis 2029",
+    "NSA warnt vor Quantenrisiken – Bitcoin crasht unter $53K",
+    "Satoshi-Ära-Wallets bewegen 200 BTC nach NSA-Warnung",
+    "Japans Next Technology verkauft 1.300 Bitcoin in 8 Tagen",
+    "Trump Media gab Blockchain.com Verkaufsrecht auf Bitcoin-Besicherung",
+    "OpenAI GPT-6.2 knackt Britanniens Hacker-Test in 5 Stunden"
   ],
   "455379b142b2ca7d0a0df839db04594c": "2026-11-30T16:17:38.169425",
   "37b3a6679ba392b645f2ac39626d10f1": "2026-11-30T16:17:38.169425",
@@ -237,5 +237,20 @@
   "d8b7b48c48e7e31f9f5a6f1d3f2fc353": "2026-12-03T04:24:30.239808",
   "3cefb9b6a0fb6d647dc975bbea820651": "2026-12-03T04:24:30.239808",
   "853e1d2c821b92151e1edca20f4317f9": "2026-12-03T04:24:30.239808",
-  "7de4e033330d4c58a154cf2486bd9dc9": "2026-12-03T04:24:30.239808"
+  "7de4e033330d4c58a154cf2486bd9dc9": "2026-12-03T04:24:30.239808",
+  "140faf0c7c6abb815e9c85fd8b9f1571": "2026-12-03T10:51:42.702085",
+  "e0e4d2cd9b7d7df4bca165ca2a3f04ae": "2026-12-03T10:51:42.702085",
+  "0986bfa8751d251f56e621843f31d895": "2026-12-03T10:51:42.702085",
+  "87431c5fec6573d8e0430bd6d22c2920": "2026-12-03T10:51:42.702085",
+  "f860470b68bf093ab63972b5262bdb3f": "2026-12-03T10:51:42.702085",
+  "7a4d98d0c8b309a79a6c28b2d2973a1a": "2026-12-03T10:51:42.702085",
+  "6baeef9a7b25c549fbb0ac7cc497c066": "2026-12-03T10:51:42.702085",
+  "fe26df3a1f19c3cf6d32e6b96f51c0d9": "2026-12-03T10:51:42.702085",
+  "99fd308c560c6c74cd180326de6d61ad": "2026-12-03T10:51:42.702085",
+  "a788fa06452d8fd85f01eee2ad2ec3fe": "2026-12-03T10:51:42.702085",
+  "a914164d3f1780e052653e98a28bfe31": "2026-12-03T10:51:42.702085",
+  "c61ab72e2ea2a23d1fb95fc6e39452c4": "2026-12-03T10:51:42.702085",
+  "ff95badf5ce2f18fd5490af7791d002b": "2026-12-03T10:51:42.702085",
+  "76ea295520dbb64f8389f8ece50fd960": "2026-12-03T10:51:42.702085",
+  "ef1db6e9507ebf40c27eaa41a0b2f888": "2026-12-03T10:51:42.702085"
 }
