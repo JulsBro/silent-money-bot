@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-03",
   "__recent_titles__": [
-    "US-Senat bringt CFTC-Nominierte zur Schlussabstimmung vor",
-    "Cosmos Hub pausiert Blockchain für Sicherheitspatch",
-    "XRP Ledger Tokenized-Fund-Markt wächst 10x jährlich",
-    "Trump Media zahlt 883M-Dollar-Schulden mit Bitcoin-gestütztem Darlehen",
-    "Quantenresistente Bitcoin-Wallet-Signaturen vorgeschlagen",
     "Trump Media borgt $450M gegen Bitcoin-Bestände",
     "Börsen halten $13,9B Bitcoin außerhalb Cold Storage",
     "Mercado Bitcoin reaktiviert Services nach $49M-Hack",
@@ -61,7 +56,12 @@
     "Krypto-Protokolle stellen Timelines für Quanten-Verteidigung auf",
     "Ex-Weiße-Haus-Berater erwägt Wiederaufbau von CLARITY-Gesetz",
     "Polygon bringt Cross-Border-Payments zu Coinbase Base",
-    "ApeCoin-Exploit generiert 268 Millionen Token auf ApeChain"
+    "ApeCoin-Exploit generiert 268 Millionen Token auf ApeChain",
+    "CFTC schreibt Retail-Schutzstandards für Prognose-Märkte vor",
+    "SEC-Chef Atkins kündigt Tokenisierte-Wertpapiere-Rulemaking an",
+    "Trump Media offenbart Bitcoin-Darlehen bei Kurs-Absturz gefährdet",
+    "Saylor und CZ bagatellisieren Post-Quanten-Angst",
+    "Südkorea verschiebt Krypto-Einkommensteuer erneut (4. Mal)"
   ],
   "4f23ec7adb66e9495f9af5612c0c7200": "2026-11-30T21:49:14.962248",
   "7c21040b2c0b95d9c1623f9d11eb9a5a": "2026-11-30T21:49:14.962248",
@@ -270,5 +270,21 @@
   "027ec87ba6cdb3a9a5bf1d78ed266643": "2026-12-03T16:59:24.364990",
   "bef457255504f9cd0d4b62fffc718a0c": "2026-12-03T16:59:24.364990",
   "f123e80bd2dd9f6c96fa25ab0cac20f5": "2026-12-03T16:59:24.364990",
-  "201000afb5dd27d65c2f50db5db8aba2": "2026-12-03T16:59:24.364990"
+  "201000afb5dd27d65c2f50db5db8aba2": "2026-12-03T16:59:24.364990",
+  "dcb861dd8017b70a7dd584470b13119a": "2026-12-03T19:25:44.765810",
+  "692c76cec0aefcf804c24fda81292fdc": "2026-12-03T19:25:44.765810",
+  "2df487594b35e2726884f8374aab87b3": "2026-12-03T19:25:44.765810",
+  "848647e7266d39692394c1711dd00f9e": "2026-12-03T19:25:44.765810",
+  "9036da0a9eeedce64664fa16ddaeef12": "2026-12-03T19:25:44.765810",
+  "0de76b4d1058e9e9103978f0564ed4e1": "2026-12-03T19:25:44.765810",
+  "b853a4e0f250c3f9c673ec1040446ca5": "2026-12-03T19:25:44.765810",
+  "956c16c1526bd1278f9399c5ddc316ae": "2026-12-03T19:25:44.765810",
+  "48db9868b075076859acd0e0edd76556": "2026-12-03T19:25:44.765810",
+  "ed305dbd7da1fee7ba62a8680c4897ee": "2026-12-03T19:25:44.765810",
+  "05dc69af6d9fed90ce403a9ab2acb5b1": "2026-12-03T19:25:44.765810",
+  "15d7bcaa8b8485585e5a60165e6788b5": "2026-12-03T19:25:44.765810",
+  "07d23133c6d9ff27d584858088a37250": "2026-12-03T19:25:44.765810",
+  "0fad237c987acb0cee342862009556da": "2026-12-03T19:25:44.765810",
+  "934bdd6151288d43c3b52fb220172444": "2026-12-03T19:25:44.765810",
+  "8ba48a28460ed6c1abefa244646e6ae3": "2026-12-03T19:25:44.765810"
 }
