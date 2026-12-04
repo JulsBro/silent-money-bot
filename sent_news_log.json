@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-04",
   "__recent_titles__": [
-    "Binance-Executive handelte mit Drogenhändler-Geldern nach Vergleich",
-    "Trump-SEC-Kandidaten passieren Senat-Abstimmung",
-    "Ripples RLUSD überholt Trump-Stablecoin massiv",
-    "Fed warnt: Stablecoin-Regeln verfehlen GENIUS-Act-Deadline",
-    "Russlands größte Bank startet Krypto-Wallets",
     "Ripple pausiert XRP-Ledger-Kreditstart nach Sicherheitsprüfungen",
     "World Liberty Financial tilgt WLFI-besicherte Schulden vollständig",
     "Uphold akquiriert DLT Finance für tokenisierte Wertpapiere",
@@ -61,7 +56,12 @@
     "Espresso durchführt Quanten-resistenten Bitcoin-Test erfolgreich",
     "Hyperliquid plant Post-Quanten-Proposal für Q1 2027",
     "Coinbase-CEO erklärt Post-Quanten-Schutz zur Code-Red-Priorität",
-    "CFTC sichert regulatorische Kontrolle über Prognose-Märkte"
+    "CFTC sichert regulatorische Kontrolle über Prognose-Märkte",
+    "Demokraten fordern Entzug der Bankcharta von World Liberty Financial",
+    "Token Terminal akquiriert Artemis-Datengeschäft",
+    "Google blockiert Elliptic-Curve-Zertifikate ab März",
+    "Espresso demonstriert Quanten-sichere Bitcoin-Transaktion",
+    "Ripple beschleunigt XRP-Quanten-Sicherheits-Roadmap"
   ],
   "ec210e2548cc6ea4bea96af02d48c4a7": "2026-12-01T23:16:03.474334",
   "723274cc3ebfa46e6abf34e9eaca7e16": "2026-12-01T23:16:03.474334",
@@ -257,5 +257,20 @@
   "d499d8200d2ff14c5c19ffd207b70bb9": "2026-12-04T17:34:09.138681",
   "aea0f6db7dc2137f4c28c5077298691e": "2026-12-04T17:34:09.138681",
   "c84d771c6f4039871604557bf29f1ec8": "2026-12-04T17:34:09.138681",
-  "66f426db0addcf019e78dab9d286edd5": "2026-12-04T17:34:09.138681"
+  "66f426db0addcf019e78dab9d286edd5": "2026-12-04T17:34:09.138681",
+  "672480730dc11c0def8da630ee83eab3": "2026-12-04T21:03:42.208755",
+  "f1864644bcec2be7677d491257e1ac15": "2026-12-04T21:03:42.208755",
+  "2c800ada3dc05e9be73dabb08fbd3fd9": "2026-12-04T21:03:42.208755",
+  "69dfd11608030cd7dc5027f2f02c8633": "2026-12-04T21:03:42.208755",
+  "a1940ff4293a83f7ca45d96467511416": "2026-12-04T21:03:42.208755",
+  "86533f0cacd5e68c88c41759f17b6221": "2026-12-04T21:03:42.208755",
+  "65686ba3d20fb851f56a50ee6d79cbc6": "2026-12-04T21:03:42.208755",
+  "fcbd3e3a31e14b75b1307845c96c3c23": "2026-12-04T21:03:42.208755",
+  "126b17c1dcbd3e43ec8122ab033c2eb1": "2026-12-04T21:03:42.208755",
+  "614d9364604def000247b5f263efeca4": "2026-12-04T21:03:42.208755",
+  "9aa3298cf44b16cec13bbd88bdfe2030": "2026-12-04T21:03:42.208755",
+  "9d338eece72dc58d433f9524f01e0f49": "2026-12-04T21:03:42.208755",
+  "2c78884d5fdc6d89618f136ceaa07fe4": "2026-12-04T21:03:42.208755",
+  "98c19d8f631128b9047c7591615929a4": "2026-12-04T21:03:42.208755",
+  "e5309d062f0d1711caeafda82a9cc446": "2026-12-04T21:03:42.208755"
 }
