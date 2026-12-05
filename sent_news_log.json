@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-05",
   "__recent_titles__": [
-    "OCC untersucht World Liberty Financial nach USD1-Depeg",
-    "Binance-Chef entschuldigt sich für 6,3-Mrd-Dollar-Hack",
-    "Kalifornien verklagt Kalshi als illegales Glücksspiel",
-    "B2C2 erhält New-York-Krypto-Lizenz unter Regulierung",
-    "USDC dominiert regulierten EU-Stablecoin-Markt mit 95%",
     "Südkorea verschiebt Krypto-Steuer bis 2029",
     "NSA warnt vor Quantenrisiken – Bitcoin crasht unter $53K",
     "Satoshi-Ära-Wallets bewegen 200 BTC nach NSA-Warnung",
@@ -61,7 +56,12 @@
     "Ripple-CEO: 2028 ist für Quanten-sichere XRP zu spät",
     "Kraken-Mutterkonzern Payward erhält bedingte OCC-Genehmigung als nationale Treubank",
     "Bitcoin fällt unter 49.000 USD — erste Mal seit Februar 2024",
-    "Trump unterzeichnet Gesetz zur Beschleunigung von Energieprojekten"
+    "Trump unterzeichnet Gesetz zur Beschleunigung von Energieprojekten",
+    "414 Millionen USD frühester Bitcoin bewegen sich erstmals",
+    "Coinbase und Blockchain.com leihen Trump Media 450 Millionen USD",
+    "CFTC fordert Kontrolle über Prognose-Märkte-Anreize",
+    "New Yorker wegen 6 Millionen USD Coinbase-Betrug angeklagt",
+    "Bitcoin, Zcash beschleunigen Post-Quanten-Upgrades"
   ],
   "a711c311155b4d50c6cf3c0d32777ff3": "2026-12-03T04:24:30.239808",
   "b8db380e097357f042050aa93f0af9de": "2026-12-03T04:24:30.239808",
@@ -259,5 +259,21 @@
   "7a44fd509b1aacfb39f5d91ea6b3a34c": "2026-12-05T17:37:47.327015",
   "27f4637bd482ba74fcc82561f1c66e92": "2026-12-05T17:37:47.327015",
   "214a0eb2f09f55076ab68ec4ac6c41c5": "2026-12-05T17:37:47.327015",
-  "1027548537b3eb38b531ba8aa480adb1": "2026-12-05T17:37:47.327015"
+  "1027548537b3eb38b531ba8aa480adb1": "2026-12-05T17:37:47.327015",
+  "fca3f4e4158aec5c796e3edf770e3c2d": "2026-12-05T20:46:09.934873",
+  "dbbb163cfcfd4ca4cff3ff7714b0c2c3": "2026-12-05T20:46:09.934873",
+  "7ddd7fb5cf186552fa095c0abc63c062": "2026-12-05T20:46:09.934873",
+  "8417bc0ca78b779146174dcb3050e4fb": "2026-12-05T20:46:09.934873",
+  "979cd5dbd979cfea57e1bacddaf6f37a": "2026-12-05T20:46:09.934873",
+  "ef5f93ba0ad212688090599910b3f0cb": "2026-12-05T20:46:09.934873",
+  "3dd97082db43008281be1090c8811dab": "2026-12-05T20:46:09.934873",
+  "ff363b98c5d16112281b2a5e6c3e96ae": "2026-12-05T20:46:09.934873",
+  "a0a476ae8ca127b46359cc8a616b64c0": "2026-12-05T20:46:09.934873",
+  "3ddae715ba015b19e7ce9fec8743f1de": "2026-12-05T20:46:09.934873",
+  "187f513f25cd6c0bc5ca3cccedc769c2": "2026-12-05T20:46:09.934873",
+  "f0aa05a11f40c49c69d25736e3fb069d": "2026-12-05T20:46:09.934873",
+  "d6631b8bbebde6441de1e93e34cc4a68": "2026-12-05T20:46:09.934873",
+  "3709fda769dc4b41533a7bbb5cf73c41": "2026-12-05T20:46:09.934873",
+  "cea92fa28149a0b4daca21c5e9ac0f3f": "2026-12-05T20:46:09.934873",
+  "6084b4dfc76e5017e0c112e5aea48105": "2026-12-05T20:46:09.934873"
 }
