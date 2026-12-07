@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-07",
   "__recent_titles__": [
-    "Espresso demonstriert Quanten-sichere Bitcoin-Transaktion",
-    "Ripple beschleunigt XRP-Quanten-Sicherheits-Roadmap",
-    "FinCEN verschiebt MEXC-Transferverbot um 30 Tage",
-    "Fidelity beantragt ETFs für NEAR und Hyperliquid",
-    "F2Pool-Mitgründer unterstützt Post-Quanten-Bitcoin-Upgrade",
     "OpenAI und Anthropic haben RSA-Verschlüsselung nicht geknackt",
     "Hyperliquid reicht zweite Stellungnahme gegen CME ein",
     "Bitcoin-Zuflüsse an Börsen erreichen Höchststände seit FTX-Kollaps",
@@ -61,7 +56,12 @@
     "Metaplanet erwägt Verkauf von Bitcoin für Aktienrückkauf",
     "Standard Chartered senkt Bitcoin-Kursziele bis 2030",
     "UK lehnt Regulierung von Frontier-AI-Modellen ab",
-    "Senatsmajoritätsführer Schumer tritt 2028 ab"
+    "Senatsmajoritätsführer Schumer tritt 2028 ab",
+    "Saylor bestätigt Bitcoin-Sicherheit gegen Quantenrisiken",
+    "Wall Street kritisiert Fed: Datenrückstand gefährdet Inflation-Kampf",
+    "US-Generalanwalt behält Optionen gegen Nvidia offen",
+    "Demokraten übernehmen Kongress: Tech-Exekutive bereiten sich vor",
+    "UK Pensions- und Child-Maintenance-Systeme nach Cyberangriff wieder online"
   ],
   "a48052ee6a172a9f28c5d73ca609bbee": "2026-12-04T05:37:41.422988",
   "cae38aa090222892280bf3e73ee94f32": "2026-12-04T05:37:41.422988",
@@ -300,5 +300,20 @@
   "c143c49a7544c2bf3c8e7a729a4863d4": "2026-12-06T22:12:32.536653",
   "f199fba19930602e67d4ecb734a77cf6": "2026-12-06T22:12:32.536653",
   "8363a5230907a9d698eee4c9b0d46c68": "2026-12-06T22:12:32.536653",
-  "5b06842f975c8fa1d9e5bce97098f6b2": "2026-12-06T22:12:32.536653"
+  "5b06842f975c8fa1d9e5bce97098f6b2": "2026-12-06T22:12:32.536653",
+  "b5056ecbebffbe4e7c4f76a7bc27cea0": "2026-12-07T00:01:51.723650",
+  "96cc2e2441e708d215c3c7c05f6869dd": "2026-12-07T00:01:51.723650",
+  "e3ccafcc320f5be0d88b8df9c602caa4": "2026-12-07T00:01:51.723650",
+  "183b424505c81f8fb2aaafa66652a090": "2026-12-07T00:01:51.723650",
+  "8924754611e0bb6a9c99a8a108770616": "2026-12-07T00:01:51.723650",
+  "d59a8339283e30e0e642eb9ffd5f0143": "2026-12-07T00:01:51.723650",
+  "41ea5bbc45270428bd72cab60f9281e9": "2026-12-07T00:01:51.723650",
+  "ed967e8b2736c3944f6656e34f0df309": "2026-12-07T00:01:51.723650",
+  "4b17d0a3c2027c2380cced2c51f3f8f0": "2026-12-07T00:01:51.723650",
+  "ad7f02a1ef9fb5af1dd16e697f53e20f": "2026-12-07T00:01:51.723650",
+  "095fc7d6606bcaebf5ac517cc50d8302": "2026-12-07T00:01:51.723650",
+  "f0b5e92cef87d9c0231d94fea123f652": "2026-12-07T00:01:51.723650",
+  "8c4a8d49dbd4e73ef259fac8cc6da5c5": "2026-12-07T00:01:51.723650",
+  "07712b33d406ccfbe47cdb3df72295c9": "2026-12-07T00:01:51.723650",
+  "abe2b8e535f4f9b22be21b511970958c": "2026-12-07T00:01:51.723650"
 }
