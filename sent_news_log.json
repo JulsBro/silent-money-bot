@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-10",
   "__recent_titles__": [
-    "Strategy kauft 500 Bitcoin trotz $24B Verluste",
-    "Quantum-gefährdete Bitcoin-Supply fällt 3,7%",
-    "UK plant permanente Tokenisierungs-Regelwerk bis 2028",
-    "Bitcoin Security Consortium mit BlackRock, Coinbase gegründet",
-    "Lloyds startet Blockchain-Wallet für tokenisierte Assets",
     "NYSE-Mutter ICE akzeptiert USDC als Sicherheit für Crypto-Futures",
     "DTCC, Broadridge starten On-Chain-Abstimmung für tokenisierte Aktien 2027",
     "Binance bewegt 15 Milliarden Dollar Bitcoin in neue Wallets",
@@ -61,7 +56,12 @@
     "EZB-Chefin: Digitaler Euro besser als Stablecoins",
     "Solana bildet 60er-Quantenschutz-Allianz mit Coinbase",
     "SEC priorisiert Rahmen für selbstverwahrte Wallets",
-    "Cboe und Ondo erkunden tokenisierte Aktien und ETFs"
+    "Cboe und Ondo erkunden tokenisierte Aktien und ETFs",
+    "Fed erhöht Leitzinsen um 25 Basispunkte trotz Trump-Druck",
+    "Google: 13 Quantencomputer knacken Bitcoin-Schlüssel in 21 Sekunden",
+    "83 Krypto-Firmen verpflichten sich zu Post-Quantum-Roadmaps",
+    "Bitcoin-ETF-Käufe: 632 Millionen Dollar in zwei Tagen",
+    "Fed-Gouverneur Warsh: Weitere Rate-Hikes trotz AI-Produktivität"
   ],
   "309e278919dccd08f8ece7af5b8d8cdc": "2026-12-07T16:26:51.678056",
   "1ab4f04a5f2978f23c78eb8592e68bce": "2026-12-07T16:26:51.678056",
@@ -269,5 +269,20 @@
   "1c3795805bc16625c4a48df05251d4f9": "2026-12-10T03:25:38.962884",
   "722a52f3bb3a8b435cbca829852dc6b5": "2026-12-10T03:25:38.962884",
   "42912b12003942d7e1065a38dccb411c": "2026-12-10T03:25:38.962884",
-  "a565b8c90a10f59aa3e7e7b6b3884857": "2026-12-10T03:25:38.962884"
+  "a565b8c90a10f59aa3e7e7b6b3884857": "2026-12-10T03:25:38.962884",
+  "fbdbe23a9df82f8722f7eb8476f671e6": "2026-12-10T05:22:53.977210",
+  "a022e63789a935601958767755cb95df": "2026-12-10T05:22:53.977210",
+  "66c45efe9473ad4bdcfeab605c23f10a": "2026-12-10T05:22:53.977210",
+  "5c0f7487399e19f79d246a792bafdae1": "2026-12-10T05:22:53.977210",
+  "d62ff2f2edb3f24b6240856982b6cc31": "2026-12-10T05:22:53.977210",
+  "2391b25c107f8885f262b3d7d2923737": "2026-12-10T05:22:53.977210",
+  "850f6b68a1067c7d1d96a1e34cbfd2f0": "2026-12-10T05:22:53.977210",
+  "23d5a0715ccbaf40994505c683e43934": "2026-12-10T05:22:53.977210",
+  "38c56c4f15053876e477d445cc520259": "2026-12-10T05:22:53.977210",
+  "f6390d13446078b582fd337073275e9e": "2026-12-10T05:22:53.977210",
+  "2f07db78df871425952d42deda43742e": "2026-12-10T05:22:53.977210",
+  "6b0753ce4fb46cfbfac844fd10885890": "2026-12-10T05:22:53.977210",
+  "88ad90fc05e6a260fdefef850687ef01": "2026-12-10T05:22:53.977210",
+  "f2b9658bded1657cd2d349b7d822a942": "2026-12-10T05:22:53.977210",
+  "dcea8825f8085c0119919a638debce3b": "2026-12-10T05:22:53.977210"
 }
