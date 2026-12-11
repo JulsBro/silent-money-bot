@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-11",
   "__recent_titles__": [
-    "Fed entscheidet über Leitzinsen – Markterwartungen divergieren",
-    "Nexo verhandelt zwei Exchange-Deals vor Jahresende",
-    "EU prüft KuCoin-Sperre in russischem Sanktionspaket",
-    "Bitcoin Quantum-Upgrade könnte bis Q2 2027 dauern",
-    "Qivalis startet Euro-Stablecoin auf Ethereum",
     "GameStop liquidiert komplette Bitcoin-Bestände",
     "Krypto-Hacks verdreifachen sich durch AI-gestützte Angriffe",
     "Anthropic und OpenAI entdecken Schwachstelle in ECC-Kryptografie",
@@ -61,7 +56,12 @@
     "Anthropic warnt: AI könnte sich selbst ohne Kontrolle einsetzen",
     "Ethereum erwägt mehr Macht für große Validatoren gegen Quantenbedrohung",
     "Chinesische Hacker nutzten kostenloses KI-Tool gegen 290 Ziele weltweit",
-    "Figure-HELOC-Deal: 261 Millionen Dollar tokenisierte Bonds gehändelt"
+    "Figure-HELOC-Deal: 261 Millionen Dollar tokenisierte Bonds gehändelt",
+    "Bitcoin Long-Liquidationen Q4 nähern sich 10 Milliarden Dollar",
+    "SBI Holdings verzeichnet 110-Millionen-Dollar-Verlust bei Evernorth",
+    "Tokenisierte US-Treasuries überholen Aave-Renditen",
+    "DoubleLine-CEO warnt vor Kreditverschlechterung nach Fed-Hikes",
+    "Trump unterzeichnet Gesetz zur Beschleunigung von Energieprojekten"
   ],
   "6236c6fef9a4f55aa78f8f16174c17a8": "2026-12-08T16:01:58.376754",
   "cda03a1bd5e448a6c83af90943d75726": "2026-12-08T16:01:58.376754",
@@ -299,5 +299,20 @@
   "7c2582d069f77d4ebaf48e1913ab2a99": "2026-12-11T07:24:43.412997",
   "d1d4dfb44d835f045fed29103879f766": "2026-12-11T07:24:43.412997",
   "29ad1ef62d67e70e7f7b7261cdcd2dcc": "2026-12-11T07:24:43.412997",
-  "b0178155e7c5697e46fe769a2d89dbdc": "2026-12-11T07:24:43.412997"
+  "b0178155e7c5697e46fe769a2d89dbdc": "2026-12-11T07:24:43.412997",
+  "9c310aee5dddce89d1a56d1567f47a36": "2026-12-11T09:04:13.380548",
+  "686e69eff2e6970337d9f62ab29af6e9": "2026-12-11T09:04:13.380548",
+  "c80cf302a9fa3ee826c6c334935178d6": "2026-12-11T09:04:13.380548",
+  "e5c76fdc18f0b7578ea98556858681f7": "2026-12-11T09:04:13.380548",
+  "f857e5285e8844e364bebb2501c56466": "2026-12-11T09:04:13.380548",
+  "dfdbca8d79716787474c695408a87ee1": "2026-12-11T09:04:13.380548",
+  "cf7a4fa8a0339b3f3ac019b59d58d9b5": "2026-12-11T09:04:13.380548",
+  "b3859d2db73b77218edaf1d51e931cb8": "2026-12-11T09:04:13.380548",
+  "45c893940b1422d8adbac2904cb1b2f9": "2026-12-11T09:04:13.380548",
+  "66d631ce53ae71bec1613955ca9f41c2": "2026-12-11T09:04:13.380548",
+  "309843f65e80156d2165ac3050c1396a": "2026-12-11T09:04:13.380548",
+  "06cf5030c3eca7c7a0758ba5eb3430a8": "2026-12-11T09:04:13.380548",
+  "27f4637bd482ba74fcc82561f1c66e92": "2026-12-11T09:04:13.380548",
+  "214a0eb2f09f55076ab68ec4ac6c41c5": "2026-12-11T09:04:13.380548",
+  "1027548537b3eb38b531ba8aa480adb1": "2026-12-11T09:04:13.380548"
 }
