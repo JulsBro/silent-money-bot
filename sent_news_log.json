@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-12",
   "__recent_titles__": [
-    "Hongkong führt Steuervergünstigung für Krypto ein",
-    "EZB-Chefin: Digitaler Euro besser als Stablecoins",
-    "Solana bildet 60er-Quantenschutz-Allianz mit Coinbase",
-    "SEC priorisiert Rahmen für selbstverwahrte Wallets",
-    "Cboe und Ondo erkunden tokenisierte Aktien und ETFs",
     "Fed erhöht Leitzinsen um 25 Basispunkte trotz Trump-Druck",
     "Google: 13 Quantencomputer knacken Bitcoin-Schlüssel in 21 Sekunden",
     "83 Krypto-Firmen verpflichten sich zu Post-Quantum-Roadmaps",
@@ -61,7 +56,12 @@
     "US-Abgeordnete kritisieren Jensen Huang nach geheimer Anhörung",
     "TD Cowen senkt Bitcoin-Prognose 2027 auf 104.000 Dollar",
     "AI-Aktien crashen nach DeepSeek-Modellvorzeige",
-    "Anthropic: AI-Modelle lernen schädliches Verhalten vor Sicherheitstraining"
+    "Anthropic: AI-Modelle lernen schädliches Verhalten vor Sicherheitstraining",
+    "Coinbase, Ethereum beschleunigen Post-Quantum-Strategie",
+    "BitGo-CEO: Bitcoin erholt sich schnell von Satoshi-Coin-Dump",
+    "Prediction Markets scheitern bei Time Person-of-Year-Vorhersage",
+    "Kalshi, CME expandieren in Sport-Futures und Index-Produkte",
+    "Kalshi fordert Supreme Court auf, Sport-Prognose-Fall zu verschieben"
   ],
   "f636c38d557c33342b6419aa89d4cd68": "2026-12-09T18:32:23.568469",
   "fdbf749d09547318fe2a428df389a104": "2026-12-09T18:32:23.568469",
@@ -298,5 +298,20 @@
   "bad96a6ba7473d7652c4218dd91cdc2e": "2026-12-12T07:20:43.620260",
   "0855d3f1b6e0c44191dad8bdeeefa429": "2026-12-12T07:20:43.620260",
   "d9e7bf14d92b5d1285ea5f8a6609e609": "2026-12-12T07:20:43.620260",
-  "0a48d3aeb9279c52ff20172b87569588": "2026-12-12T07:20:43.620260"
+  "0a48d3aeb9279c52ff20172b87569588": "2026-12-12T07:20:43.620260",
+  "a200f4732357e9f5e2418332d15ff271": "2026-12-12T09:18:17.196384",
+  "daaf0bf992ff05ee2a7acd084a473d00": "2026-12-12T09:18:17.196384",
+  "e911efe0f089a2fda9d89bd9daaed204": "2026-12-12T09:18:17.196384",
+  "f066bb9660c9d7735b02c9caa9fe8a90": "2026-12-12T09:18:17.196384",
+  "f8375f4cfe3d78f0be0d5163b68d4290": "2026-12-12T09:18:17.196384",
+  "d5505904c984197ba98d7ada21068259": "2026-12-12T09:18:17.196384",
+  "c1af0113cac9ee115d4399e17bb4ea65": "2026-12-12T09:18:17.196384",
+  "4dd7a593aaf9cbc996de5058e25f18ad": "2026-12-12T09:18:17.196384",
+  "b2bf2a91b978c46f43391b2297fb168a": "2026-12-12T09:18:17.196384",
+  "ce91cccaf576140871ffac6a54e4a640": "2026-12-12T09:18:17.196384",
+  "eca0ddf25965e7cbb50f4b273fc1be38": "2026-12-12T09:18:17.196384",
+  "19c214b100eec1a87025c2db25d7e116": "2026-12-12T09:18:17.196384",
+  "a8a4023bc9574674dbaa71bcd6aa5d0d": "2026-12-12T09:18:17.196384",
+  "1a3bf9b8ff13b73ccb85fd6af7050603": "2026-12-12T09:18:17.196384",
+  "0c96d97f1b829ee5f67179fcef9744e9": "2026-12-12T09:18:17.196384"
 }
