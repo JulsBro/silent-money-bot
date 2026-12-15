@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-15",
   "__recent_titles__": [
-    "Bitcoin visiert 45.000 Dollar an – Tech-Aktien erholen sich",
-    "US-Treasury-Renditen fallen, Langend bleibt erhöht",
-    "China gab fünfmal mehr für Industrial Policy aus als USA",
-    "Kremlin-Fintech wäscht 10 Milliarden Dollar via Tether",
-    "Bitcoin unter 46.000 Dollar – Dollar-Stärke drückt Kurse",
     "Ledger bestätigt: Taproot-Nutzer sollen Funds sofort verschieben",
     "AI findet systematisch Bugs in Crypto-Code und Kryptographie",
     "Gold fällt 1,4%, Silber sinkt 2,5% in drei Tagen",
@@ -61,7 +56,12 @@
     "ESMA warnt vor unauthorisierten Krypto-Anbietern unter MiCA",
     "Circle setzt März 2027 als Deadline für Quantensicherheit bei USDC",
     "Jack Mallers lehnt Einfrierung von Satoshis Bitcoin ab",
-    "24 US-Bundesstaaten fordern Aussetzung von CFTC-Prognose-Regel"
+    "24 US-Bundesstaaten fordern Aussetzung von CFTC-Prognose-Regel",
+    "Hongkong nutzt Wholesale-CBDC für Derivate-Handel nach Geschäftsschluss",
+    "RedStone und Securitize testen Post-Quanten-Signaturen für tokenisierte Fonds",
+    "Chainlink liefert Echtzeit-NYSE-Daten auf 70+ Blockchains",
+    "Swissquote führt USDC-Transfer mit NIST-Post-Quanten-Algorithmus durch",
+    "Ethereum-Staking-Warteschlange kippt 4:1 zu Exits nach Verkaufsphase"
   ],
   "f7151e367fe7d124a576af0ecf23e17a": "2026-12-13T00:45:42.505130",
   "1fdfaa2cdeb68880a13937ef20dfdaa3": "2026-12-13T00:45:42.505130",
@@ -301,5 +301,21 @@
   "6a138f38709af007ad64459415a5a67d": "2026-12-15T11:47:24.936104",
   "bb4dd05e83f29df99544d2e1dcd3b830": "2026-12-15T11:47:24.936104",
   "7e6d4bcf758051642c092c6166461f56": "2026-12-15T11:47:24.936104",
-  "d7ebab3231ceadc0b8093aedf8ced604": "2026-12-15T11:47:24.936104"
+  "d7ebab3231ceadc0b8093aedf8ced604": "2026-12-15T11:47:24.936104",
+  "75aff3fcb0844ae96ada550e4aaa8cfa": "2026-12-15T13:47:42.502432",
+  "2e0da35284968571876e481e2663d3c1": "2026-12-15T13:47:42.502432",
+  "32a4670934b1173b2c7f25cc0a2522eb": "2026-12-15T13:47:42.502432",
+  "2ee441f022f01d28c9c7589e8104696a": "2026-12-15T13:47:42.502432",
+  "c253c7ffb980a0a26c6db24977a9fe49": "2026-12-15T13:47:42.502432",
+  "d657e3f2aff2a11aac2eef7584a71007": "2026-12-15T13:47:42.502432",
+  "90dc551d0863d31db494e0a75985be6a": "2026-12-15T13:47:42.502432",
+  "52338491d71561de23d0e14064da3a6d": "2026-12-15T13:47:42.502432",
+  "7b10c0930854ec8188ac1bc914c0c87e": "2026-12-15T13:47:42.502432",
+  "bef2221e1597faa42898b3e770bba182": "2026-12-15T13:47:42.502432",
+  "aca9e67d6d6d079769959df41199dfc6": "2026-12-15T13:47:42.502432",
+  "d0781c3cd3c95de712fefddddf923885": "2026-12-15T13:47:42.502432",
+  "1dfad0f90ca27e6f280c13be828d7f76": "2026-12-15T13:47:42.502432",
+  "be28e7cf1c1ecfa6000cbf384bf2c7ea": "2026-12-15T13:47:42.502432",
+  "19e39f508801b099608abc94e64cb4e0": "2026-12-15T13:47:42.502432",
+  "f773b6e84b37085dd7abe32cd17dfef9": "2026-12-15T13:47:42.502432"
 }
