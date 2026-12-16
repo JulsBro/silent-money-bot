@@ -2,11 +2,6 @@
   "__prices_shown_date__": "2026-04-24",
   "__prices_date__": "2026-12-17",
   "__recent_titles__": [
-    "Tether fror 3.800 Wallets 2026 ein — 7,2 Milliarden Dollar insgesamt",
-    "Krypto-Diebstähle erreichen 9,6 Milliarden Dollar 2026",
-    "Vitalik schlägt 160-Bit-Sicherheit für Ethereum vor",
-    "Massachusetts blockiert Kalshi-Sportkontrakte endgültig",
-    "OpenAI launcht Skydive — ChatGPT steuert Computer in Echtzeit",
     "AI-Hacker brechen NASA und US-Regierungsstellen ein",
     "Euroclear und französische Zentralbank tokenisieren Staatsanleihen",
     "ESMA warnt vor unauthorisierten Krypto-Anbietern unter MiCA",
@@ -61,7 +56,12 @@
     "Rohstoffmärkte spalten bei 24/7-Handel — Krypto gewinnt Terrain",
     "Drift Foundation setzt Restrukturierung fort trotz Velocity-Schließung",
     "St. Louis Fed-Präsident signalisiert weitere Zinserhöhungen",
-    "JPMorgan: KI-Infrastruktur-Ausgaben könnten 2027 Deckel erreichen"
+    "JPMorgan: KI-Infrastruktur-Ausgaben könnten 2027 Deckel erreichen",
+    "SEC klärt: Bestimmte Lending-Pools außerhalb Wertpapierregistrierung",
+    "Ethereum-Staking stabil trotz 1,5M ETH Exit-Queue",
+    "ARK kauft Coinbase und Circle auf 52-Wochen-Tiefs nach",
+    "Fed-Präsident Goolsbee: Inflation verschärft sich",
+    "Bankensektor tritt in Baisse ein—12 Tage Verluste"
   ],
   "1c57dde5dd85b23eb7821583619e9b68": "2026-12-14T00:20:33.349873",
   "7d4e42d23faed2e678fdc7633b3f7644": "2026-12-14T00:20:33.349873",
@@ -375,5 +375,21 @@
   "8e7524101bd8a5d7f9d9dcfafb062c80": "2026-12-16T22:28:06.606551",
   "f0fb47b5cb6b8f32482d5a4ecda561ad": "2026-12-16T22:28:06.606551",
   "72bce99c2beb40b31c0760599e8f5048": "2026-12-16T22:28:06.606551",
-  "dc17cb55ad070a261f8c3ccce33f9fdd": "2026-12-16T22:28:06.606551"
+  "dc17cb55ad070a261f8c3ccce33f9fdd": "2026-12-16T22:28:06.606551",
+  "47c80945e833ea6ac07bce0aef759b21": "2026-12-16T23:54:46.819816",
+  "f72fde35a500c39a7b12714c22949e19": "2026-12-16T23:54:46.819816",
+  "c2c802fd376a922e61d1f43ffb7de317": "2026-12-16T23:54:46.819816",
+  "1f0d5652749a638427f4eefeffa94957": "2026-12-16T23:54:46.819816",
+  "efc93626a238033b8c18b07d53c3cc52": "2026-12-16T23:54:46.819816",
+  "41375cd13cdae78999aff9ed2bf283e8": "2026-12-16T23:54:46.819816",
+  "9f7c733433e390f4f6a61e0958c0bba8": "2026-12-16T23:54:46.819816",
+  "7a9da1ec79ef01e26a6ea04d1f171ea5": "2026-12-16T23:54:46.819816",
+  "43062313303e2ae425cb5e4dcdb606e9": "2026-12-16T23:54:46.819816",
+  "f58ec165d7c74716e9abf7e96df92fe1": "2026-12-16T23:54:46.819816",
+  "0a016055706749894e796581ca1686ba": "2026-12-16T23:54:46.819816",
+  "427792a4c6c9146b9f8639369268753a": "2026-12-16T23:54:46.819816",
+  "ee91de3bf8fb09b4320c7cea821df33e": "2026-12-16T23:54:46.819816",
+  "85ed42e8cd9b6aab23f3ffa5ecbf571c": "2026-12-16T23:54:46.819816",
+  "312d67ed8b8187c8dd1c61651fa5b0fd": "2026-12-16T23:54:46.819816",
+  "31e389a050035dbc6cb520ff6463ace0": "2026-12-16T23:54:46.819816"
 }
