@@ -1,12 +1,7 @@
 {
   "__prices_shown_date__": "2026-04-24",
-  "__prices_date__": "2026-12-16",
+  "__prices_date__": "2026-12-17",
   "__recent_titles__": [
-    "Kraken startet On-Chain-USDC-Kreditprodukt gegen Bitcoin",
-    "24 US-Bundesstaaten klagen gegen CFTC-Prognosemarkt-Regel",
-    "Trezor-Datenpanne weitet sich auf 114.000 Kunden aus",
-    "OCC startet Stablecoin-Lizenzierungsprogramm unter GENIUS Act",
-    "Drift-Übernahmeverfahren scheitert nach Nachfolgerbörsen-Shutdown",
     "Tether fror 3.800 Wallets 2026 ein — 7,2 Milliarden Dollar insgesamt",
     "Krypto-Diebstähle erreichen 9,6 Milliarden Dollar 2026",
     "Vitalik schlägt 160-Bit-Sicherheit für Ethereum vor",
@@ -61,7 +56,12 @@
     "Strategy gibt STRC-Überemission zu, hortet Cash",
     "AI-Papier behauptet theoretischen Fortschritt gegen Bitcoin-Kryptografie",
     "Bitcoin unter 43K — Investoren ziehen 780M$ aus ETFs",
-    "Stablecoin-Angebot auf Tiefstand seit 2025"
+    "Stablecoin-Angebot auf Tiefstand seit 2025",
+    "Bitcoin unter 44K — ETF-Abflüsse gefährden Nachfrage",
+    "Rohstoffmärkte spalten bei 24/7-Handel — Krypto gewinnt Terrain",
+    "Drift Foundation setzt Restrukturierung fort trotz Velocity-Schließung",
+    "St. Louis Fed-Präsident signalisiert weitere Zinserhöhungen",
+    "JPMorgan: KI-Infrastruktur-Ausgaben könnten 2027 Deckel erreichen"
   ],
   "1c57dde5dd85b23eb7821583619e9b68": "2026-12-14T00:20:33.349873",
   "7d4e42d23faed2e678fdc7633b3f7644": "2026-12-14T00:20:33.349873",
@@ -356,5 +356,24 @@
   "93f0c3412aae9e8a1db761d1c2ad8c76": "2026-12-16T21:17:47.136378",
   "1dd3b9018a8a20516bb62ae663cf1b1a": "2026-12-16T21:17:47.136378",
   "1e1181cb81a394316aa100baba776d49": "2026-12-16T21:17:47.136378",
-  "a54fb36e0c2fb349d672c30db1dd8009": "2026-12-16T21:17:47.136378"
+  "a54fb36e0c2fb349d672c30db1dd8009": "2026-12-16T21:17:47.136378",
+  "5b5c508a5ec99fab498d6a5916f7a7ec": "2026-12-16T22:28:06.606551",
+  "e283cfbf356c4e549043ff1478d6f65f": "2026-12-16T22:28:06.606551",
+  "e593ac6fd4b0df82b095a062f4dd7ebb": "2026-12-16T22:28:06.606551",
+  "63a5bbec7081d45eafcd1acccf0656a2": "2026-12-16T22:28:06.606551",
+  "113b899e99eb1395291b0cd9ea204ed4": "2026-12-16T22:28:06.606551",
+  "76c17a02d33a0c8ba55f0d8684fbc988": "2026-12-16T22:28:06.606551",
+  "6365fb26394a8f5bd9811c992bef4249": "2026-12-16T22:28:06.606551",
+  "2fdbe808e410bf441c9d698f6cd66632": "2026-12-16T22:28:06.606551",
+  "274abbe8411f09f879342dc772971199": "2026-12-16T22:28:06.606551",
+  "5d6a5f4e8ef54c850129367f27109e57": "2026-12-16T22:28:06.606551",
+  "15f6fa775b7a8e8fa7cf2871ea0bf415": "2026-12-16T22:28:06.606551",
+  "ffccf5a27cb442ab896388db0aa89cbe": "2026-12-16T22:28:06.606551",
+  "4944865f8d793311729b11e250347884": "2026-12-16T22:28:06.606551",
+  "a9f7b216488e8af5d8ccaf86d2953d3c": "2026-12-16T22:28:06.606551",
+  "1bed55568692d117c7d73b1d869b692f": "2026-12-16T22:28:06.606551",
+  "8e7524101bd8a5d7f9d9dcfafb062c80": "2026-12-16T22:28:06.606551",
+  "f0fb47b5cb6b8f32482d5a4ecda561ad": "2026-12-16T22:28:06.606551",
+  "72bce99c2beb40b31c0760599e8f5048": "2026-12-16T22:28:06.606551",
+  "dc17cb55ad070a261f8c3ccce33f9fdd": "2026-12-16T22:28:06.606551"
 }
