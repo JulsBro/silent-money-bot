@@ -546,19 +546,15 @@ NACHRICHTEN:
 """
 
     print("🤖 Claude analysiert...")
-    resp = client.messages.create(
-        model="claude-haiku-4-5-20251001",
-        max_tokens=4000,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    text = resp.content[0].text.strip()
-    if text.startswith("```"):
-        text = text.split("```")[1]
-        if text.startswith("json"): text = text[4:]
-    text = text.strip().rstrip("```").strip()
-
+    prompt += """
+Genau ein JSON-Array in einem Textblock, sonst nichts. Bei keiner Auswahl [].
+Nur die vier angegebenen Felder. Verwende für Zitate im Text „…“ oder maskiere
+innere gerade Anführungszeichen gemäß JSON. Keine HTML-Tags."""
     try:
-        result = json.loads(text)
+        result = request_array("selection", prompt, 4000,
+                               lambda blocks: parse_selection(blocks, len(news), count))
+        if not result:
+            return []
         valid, seen = [], set()
         for item in result:
             idx = item.get("index")
@@ -574,10 +570,95 @@ NACHRICHTEN:
             item.update(_raw_title=row["title"], _raw_url=row["url"], url=row["url"],
                         source_name=row["source"], _source=row)
             valid.append(item)
+        print(f"[selection] eligible={len(valid)}")
         return valid[:count]
-    except Exception as e:
-        print(f"❌ JSON: {e}\n{text[:300]}")
+    except Exception:
+        print("[selection] validation_error")
         return []
+
+
+def parse_selection(blocks, size, limit):
+    items = parse_array(blocks, min(size, limit))
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"index", "emoji", "headline", "body"}:
+            raise ValueError
+        idx = item["index"]
+        if type(idx) is not int or not 0 <= idx < size or idx in seen:
+            raise ValueError
+        seen.add(idx)
+        for field in ("emoji", "headline", "body"):
+            value = item[field]
+            if not isinstance(value, str) or not value.strip() or "<" in value:
+                raise ValueError
+            value.encode("utf-8")
+        if len(item["emoji"]) > 16 or any(c.isalnum() or c.isspace() for c in item["emoji"]):
+            raise ValueError
+    return items
+
+
+def parse_array(blocks, count):
+    def unique_fields(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError
+        return dict(pairs)
+
+    if not isinstance(blocks, list) or len(blocks) != 1 or blocks[0].type != "text":
+        raise ValueError
+    if not isinstance(blocks[0].text, str):
+        raise ValueError
+    votes = json.loads(blocks[0].text, object_pairs_hook=unique_fields)
+    if not isinstance(votes, list) or len(votes) > count:
+        raise ValueError
+    return votes
+
+
+def parse_verdicts(blocks, count):
+    votes = parse_array(blocks, count)
+    seen = set()
+    for vote in votes:
+        if not isinstance(vote, dict) or set(vote) != {"i", "event_day", "time_quote"}:
+            raise ValueError
+        i, day, quote = vote["i"], vote["event_day"], vote["time_quote"]
+        if (type(i) is not int or not 0 <= i < count or i in seen
+                or not isinstance(quote, str) or not quote.strip()
+                or not isinstance(day, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day)):
+            raise ValueError
+        datetime.strptime(day, "%Y-%m-%d")
+        seen.add(i)
+    return votes
+
+
+def request_array(stage, prompt, tokens, parse):
+    for attempt in (1, 2):
+        try:
+            resp = client.messages.create(
+                model="claude-haiku-4-5-20251001",
+                max_tokens=tokens,
+                messages=[{"role": "user", "content": prompt}],
+            )
+        except Exception:
+            print(f"[{stage}] request_error")
+            return []
+        reason = getattr(resp, "stop_reason", None)
+        if reason != "end_turn":
+            status = {"refusal": "refused", "max_tokens": "truncated",
+                      "model_context_window_exceeded": "truncated"}.get(reason, "incomplete")
+            print(f"[{stage}] {status}")
+            return []
+        try:
+            votes = parse(resp.content)
+        except (ValueError, AttributeError, RecursionError):
+            print(f"[{stage}] malformed attempt={attempt}")
+            if attempt == 2:
+                print(f"[{stage}] exhausted")
+                return []
+            prompt += "\nFormatfehler. Wiederhole die Aufgabe mit denselben Regeln. Nutze „…“ für Zitate. Genau ein JSON-Array, sonst nichts."
+            continue
+        if not votes:
+            print(f"[{stage}] valid_empty")
+        return votes
+    return []
 
 
 def self_check_duplicates(selected: list, recent_titles: list) -> list:
@@ -621,17 +702,16 @@ Jetzt UTC: {datetime.utcnow().isoformat()}. Das eigentliche Ereignis muss innerh
 der letzten 48 Stunden liegen. Keine alte Nachricht mit neuem Publikationsdatum.
 Nur bei eindeutiger Zeitangabe in title oder desc behalten. event_day ist der UTC-Tag
 (YYYY-MM-DD), relative Zeitangaben bezogen auf published. time_quote ist der wörtliche
-Ausschnitt mit der Zeitangabe. Ohne Beleg entfernen. Nur JSON, [] wenn nichts passt:
+Ausschnitt mit der Zeitangabe. Ohne Beleg entfernen. Antworte mit genau einem JSON-Array in einem Textblock.
+Keine Erklärungen, kein Markdown, keine weiteren JSON-Werte. Wenn nichts passt: []
+Sonst pro belegtem Beitrag genau ein Objekt mit eindeutigem ganzzahligem Index i:
 [{{"i":0,"event_day":"YYYY-MM-DD","time_quote":"..."}}]"""
 
     try:
-        resp = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=1000,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        text = resp.content[0].text.strip().replace("```json","").replace("```","").strip()
-        keep = json.loads(text)
+        keep = request_array("verification", prompt, 1000,
+                             lambda blocks: parse_verdicts(blocks, len(selected)))
+        if not keep:
+            return []
         result, seen = [], set()
         for verdict in keep:
             i = verdict["i"]
@@ -651,12 +731,10 @@ Ausschnitt mit der Zeitangabe. Ohne Beleg entfernen. Nur JSON, [] wenn nichts pa
                 continue
             seen.add(i)
             result.append(item)
-        removed = len(selected) - len(result)
-        if removed > 0:
-            print(f"🔍 Selbstprüfung: {removed} Duplikat(e) entfernt")
+        print(f"[verification] eligible={len(result)}")
         return result
-    except Exception as e:
-        print(f"[Selbstprüfung] Fehler: {e}")
+    except Exception:
+        print("[verification] validation_error")
         return []
 
 
@@ -669,9 +747,17 @@ def send(text: str) -> bool:
             json={"chat_id": TELEGRAM_CHANNEL_ID, "text": text,
                   "parse_mode": "HTML", "disable_web_page_preview": False},
             timeout=15)
-        r.raise_for_status(); return True
-    except Exception as e:
-        print(f"[TG] {e}"); return False
+        r.raise_for_status()
+        receipt = r.json()
+        message = receipt.get("result")
+        mid = message.get("message_id") if isinstance(message, dict) else None
+        if receipt.get("ok") is True and type(mid) is int and mid > 0:
+            print(f"[telegram] confirmed message_id={mid}")
+            return True
+        print("[telegram] unconfirmed")
+    except Exception:
+        print("[telegram] request_or_receipt_error")
+    return False
 
 
 # ─── MAIN ─────────────────────────────────────────────────────────────────────
@@ -709,7 +795,7 @@ def main():
     # 5. Claude wählt aus
     selected = summarize(filtered, recent_titles, is_weekly)
     if not selected:
-        print("❌ Nichts von Claude"); return
+        return
 
     # 5b. Selbstprüfung — Claude checkt nochmal auf Duplikate
     selected = [s for s in selected if event_key(s["headline"]) not in history
@@ -724,8 +810,8 @@ def main():
              f"{now_b.strftime('%d.%m.%Y')} · Die wichtigsten Ereignisse\n\nWas wirklich zählte 👇")
         time.sleep(3)
     elif not prices_shown_today(log):
-        send(fetch_market_snapshot())
-        log = mark_prices(log)
+        if send(fetch_market_snapshot()):
+            log = mark_prices(log)
         time.sleep(3)
 
     sent = []
@@ -735,7 +821,7 @@ def main():
                f"{item.get('body','')}\n\n"
                f"📰 <a href=\"{item.get('url','')}\">{ item.get('source_name','')}</a>")
         ok = send(msg)
-        print(f"{'✅' if ok else '❌'} [{i}] {item.get('headline','')[:55]}")
+        print(f"[story] index={i} confirmed={ok}")
         if ok:
             sent.append(item)
             new_titles.append(item["headline"])
@@ -749,7 +835,7 @@ def main():
             seen_t.add(t); deduped.append(t)
     log["__recent_titles__"] = deduped[-60:]
     save_log(log)
-    print(f"\n✅ Fertig! Log: {len([k for k in log if not k.startswith('__')])} Einträge")
+    print(f"[digest] confirmed_stories={len(sent)} Log: {len([k for k in log if not k.startswith('__')])} Einträge")
 
 
 if __name__ == "__main__":

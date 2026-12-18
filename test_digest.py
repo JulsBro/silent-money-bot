@@ -29,7 +29,7 @@ def article(title="Payward launches xStocks", **changes):
 
 
 def draft(headline="Payward startet xStocks", body="Payward meldet den Start von xStocks."):
-    return dict(headline=headline, index=0, body=body, emoji="📌", url="https://wrong.invalid")
+    return dict(headline=headline, index=0, body=body, emoji="📌")
 
 
 def verdict():
@@ -37,11 +37,12 @@ def verdict():
 
 
 def reply(value):
-    return SimpleNamespace(content=[SimpleNamespace(text=json.dumps(value))])
+    return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(value))])
 
 
 class TestDigest(unittest.TestCase):
     def setUp(self):
+        self.real_send = bot.send
         self.log = {}
         self.out = []
         self.rows = [article()]
@@ -128,6 +129,100 @@ class TestDigest(unittest.TestCase):
     def test_status_and_cause(self):
         for body in ["Die SEC hat es genehmigt.", "Der Kurs stieg wegen der Aussage."]:
             self.assertFalse(bot.supported(draft(body=body), article()))
+
+    def test_invalid_votes(self):
+        good = verdict()[0]
+        for data in ({}, [good, good], [good, {}], [dict(good, i=True)],
+                     [dict(good, extra=1)], [dict(good, event_day="2026-02-31")]):
+            with self.assertRaises(ValueError):
+                bot.parse_verdicts(reply(data).content, 2)
+        with self.assertRaises(ValueError):
+            bot.parse_verdicts(reply([]).content * 2, 1)
+
+    def test_invalid_selection(self):
+        for value in ({}, [None], [draft(), draft()], [dict(draft(), index=True)],
+                      [dict(draft(), index=-1)], [dict(draft(), url="https://wrong.invalid")],
+                      [dict(draft(), emoji=None)], [dict(draft(), emoji="SEC")], [draft(body=" ")], [draft(body="<b>")]):
+            with self.assertRaises(ValueError):
+                bot.parse_selection(reply(value).content, 2, 2)
+        for raw in ('[{"index":0,"index":0,"emoji":"📌","headline":"H","body":"B"}]',
+                    '[] PRIVATE', '[] []', '~~~[]~~~'):
+            with self.assertRaises(ValueError):
+                bot.parse_selection([SimpleNamespace(type="text", text=raw)], 2, 2)
+
+    def test_receipts(self):
+        for receipt in (None, {}, {"ok": False, "result": {"message_id": 3}},
+                        *({"ok": True, "result": {"message_id": i}} for i in (None, True, 0, -1, "1"))):
+            with patch.object(bot, "requests") as net:
+                net.post.return_value.json.return_value = receipt
+                self.assertFalse(self.real_send("offline"))
+                net.post.assert_called_once()
+
+    def test_editorial_entry(self):
+        import contextlib
+        import io
+        from unittest.mock import mock_open
+
+        def response(text, reason="end_turn"):
+            return SimpleNamespace(stop_reason=reason, content=[SimpleNamespace(type="text", text=text)])
+
+        xml = (b"<rss><channel><item><title>Payward launches xStocks</title>"
+               b"<description>Payward launches xStocks on December 17, 2026.</description>"
+               b"<link>https://example.org/a</link><pubDate>Thu, 17 Dec 2026 13:00:00 GMT"
+               b"</pubDate></item></channel></rss>")
+        good = reply(verdict())
+        bad = response(json.dumps(verdict()) + " PRIVATE")
+        story = reply([draft(body='Payward meldet den Start von "xStocks".')])
+        broken = response(story.content[0].text.replace(chr(92) + '"', '"'))
+        self.assertRaises(json.JSONDecodeError, json.loads, broken.content[0].text)
+        cases = [
+            ([story, bad, response("[] []")], "[verification] exhausted", 0),
+            ([story, bad, good], "[verification] malformed attempt=1", 1),
+            ([story, reply([dict(verdict()[0], time_quote="yesterday")])], "[verification] eligible=0", 0),
+            ([story, good], "[telegram] confirmed message_id=42", 1),
+            ([broken, broken], "[selection] exhausted", 0),
+            ([broken, story, good], "[selection] malformed attempt=1", 1),
+            ([broken, story, bad, good], "[verification] malformed attempt=1", 1),
+            ([response(story.content[0].text + " PRIVATE"), broken], "[selection] exhausted", 0),
+            ([reply([draft(body="Die SEC hat es genehmigt.")])], "[selection] eligible=0", 0),
+            ([story, good], "[telegram] unconfirmed", 1),
+        ]
+        for stage, prefix in (("selection", []), ("verification", [story])):
+            for result, label in [(reply([]), "valid_empty"),
+                                  (response("PRIVATE", "refusal"), "refused"),
+                                  (response("[]", "max_tokens"), "truncated"),
+                                  (response("[]", None), "incomplete"),
+                                  (RuntimeError("PRIVATE"), "request_error")]:
+                cases.append((prefix + [result], f"[{stage}] {label}", 0))
+        for responses, status, sends in cases:
+            with self.subTest(status=status), contextlib.ExitStack() as stack:
+                api, net = Mock(), Mock()
+                net.get.return_value = Mock(status_code=200, content=xml)
+                create = api.Anthropic.return_value.messages.create
+                create.side_effect = responses
+                confirmed = sends and status != "[telegram] unconfirmed"
+                net.post.return_value.json.return_value = {
+                    "ok": True, "result": {"message_id": 42} if confirmed else {}}
+                stack.enter_context(patch.dict(os.environ, env, clear=True))
+                stack.enter_context(patch.dict(sys.modules, {"requests": net, "anthropic": api}))
+                stack.enter_context(patch("datetime.datetime", Clock))
+                stack.enter_context(patch("time.sleep"))
+                stack.enter_context(patch("os.path.exists", return_value=True))
+                files = mock_open(read_data='{"__prices_date__":"2026-12-17"}')
+                stack.enter_context(patch("builtins.open", files))
+                log = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+                runpy.run_path("crypto_news_bot.py", run_name="__main__")
+                self.assertEqual(create.call_count, len(responses))
+                self.assertEqual(net.post.call_count, sends)
+                if sends:
+                    self.assertIn('"xStocks"', net.post.call_args.kwargs["json"]["text"])
+                    self.assertIn(f"confirmed_stories={int(confirmed)}", log.getvalue())
+                if not confirmed:
+                    self.assertNotIn("[telegram] confirmed", log.getvalue())
+                if not sends:
+                    files().write.assert_not_called()
+                self.assertNotIn("PRIVATE", log.getvalue())
+                self.assertIn(status, log.getvalue())
 
     def test_script_entry_offline(self):
         # Actual workflow entry with only stale RSS. No HTTP post method exists.
