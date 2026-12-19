@@ -36,7 +36,10 @@ def verdict():
     return [{"i": 0, "event_day": "2026-12-17", "time_quote": "December 17, 2026"}]
 
 
-def reply(value):
+def reply(value, key="verdicts"):
+    if isinstance(value, list) and value and isinstance(value[0], dict) and "index" in value[0]:
+        key = "stories"
+    value = {key: value}
     return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(value))])
 
 
@@ -144,7 +147,7 @@ class TestDigest(unittest.TestCase):
                       [dict(draft(), index=-1)], [dict(draft(), url="https://wrong.invalid")],
                       [dict(draft(), emoji=None)], [dict(draft(), emoji="SEC")], [draft(body=" ")], [draft(body="<b>")]):
             with self.assertRaises(ValueError):
-                bot.parse_selection(reply(value).content, 2, 2)
+                bot.parse_selection(reply(value, "stories").content, 2, 2)
         for raw in ('[{"index":0,"index":0,"emoji":"📌","headline":"H","body":"B"}]',
                     '[] PRIVATE', '[] []', '~~~[]~~~'):
             with self.assertRaises(ValueError):
@@ -188,7 +191,7 @@ class TestDigest(unittest.TestCase):
             ([story, good], "[telegram] unconfirmed", 1),
         ]
         for stage, prefix in (("selection", []), ("verification", [story])):
-            for result, label in [(reply([]), "valid_empty"),
+            for result, label in [(reply([], "stories" if not prefix else "verdicts"), "valid_empty"),
                                   (response("PRIVATE", "refusal"), "refused"),
                                   (response("[]", "max_tokens"), "truncated"),
                                   (response("[]", None), "incomplete"),
