@@ -2,12 +2,15 @@
 import json
 import os
 import runpy
+from zoneinfo import ZoneInfo
 import sys
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+# Preload before the entry tests replace file I/O.
+BERLIN = ZoneInfo("Europe/Berlin")
 env = dict(ANTHROPIC_API_KEY="offline", TELEGRAM_BOT_TOKEN="offline",
            TELEGRAM_CHANNEL_ID="offline")
 http = Mock(spec=["get"])
@@ -161,6 +164,119 @@ class TestDigest(unittest.TestCase):
                 self.assertFalse(self.real_send("offline"))
                 net.post.assert_called_once()
 
+    def test_timestamp_boundary(self):
+        now = Clock(2026, 12, 30, 17, 42)
+        for quote, day, expected in [
+            ("2026-12-29T00:42:00+07:00", "28", "accepted"),
+            ("2026-12-29T00:41:59+07:00", "28", "outside_48h"),
+            ("2026-12-28", "28", "outside_48h"),
+            ("2026-12-29", "29", "accepted"),
+            ("2026-12-29 at 18:30", "29", "ambiguous_clock"),
+            ("2026-12-29 at 18:30 CET", "30", "date_mismatch"),
+            ("2026-12-30 at 18:30 CET", "30", "after_publication"),
+            ("2026-12-29 at 23:15 EST", "30", "accepted"),
+            ("2026-12-29 at 23:15+14:59", "29", "invalid_offset"),
+            ("2026-12-11 at 11:22 UTC", "11", "outside_48h"),
+        ]:
+            with self.subTest(quote=quote):
+                row = article(published="2026-12-30T17:00:00Z", article="Launched " + quote)
+                vote = dict(event_day="2026-12-" + day, time_quote=quote)
+                self.assertEqual(bot.evidence_status(row, vote, now), expected)
+                vote["time_quote"] += "!"
+                self.assertEqual(bot.evidence_status(row, vote, now), "not_literal")
+
+    def test_partial_time(self):
+        for full, fragment in [("2026-12-17T19:00:00Z", "2026-12-17"),
+                               ("December 17, 2025", "December 17"),
+                               ("19:00 UTC on December 17", "December 17"),
+                               ("December 17 at 13:00 UTC+0200", "December 17 at 13:00 UTC")]:
+            row = article(description=full)
+            vote = dict(event_day="2026-12-17", time_quote=fragment)
+            self.assertEqual(bot.evidence_status(row, vote, Clock.utcnow()), "partial_time")
+        self.assertFalse(bot.matches_day("2026-12-11 and 2026-12-17", "2026-12-17", Clock.utcnow()))
+
+    def test_berlin(self):
+        for month, hour in [(12, 23), (7, 0)]:
+            with patch.object(Clock, "utcnow", return_value=Clock(2026, month, 17, 22, 30)):
+                self.assertEqual(bot.berlin_now().hour, hour)
+                self.assertEqual(bot.mark_prices({})["__prices_date__"],
+                                 f"2026-{month:02}-{17 if hour else 18}")
+
+    def test_atom(self):
+        xml = ('<feed xmlns="http://www.w3.org/2005/Atom">' +
+               '<entry><title>Banco</title><link rel="self" href="https://example.org/self"/>'
+               '<link href="https://example.org/b"/><updated>2026-12-17T14:00:00Z</updated>'
+               '<summary>Banco anunciou</summary></entry>' * 10 + '</feed>')
+        with patch.object(bot.requests, "get") as get:
+            get.return_value.content = xml.encode()
+            self.assertEqual(bot.fetch_rss("feed", "BCB", "bank", "pt"), [])
+            get.return_value.content = xml.replace("updated", "published").encode()
+            rows = bot.fetch_rss("feed", "BCB", "bank", "pt")
+            self.assertEqual(len(rows), 10)
+            self.assertEqual(rows[0]["url"], "https://example.org/b")
+            self.assertEqual(rows[0]["description"], "Banco anunciou")
+
+    def test_article_policy(self):
+        from unittest.mock import MagicMock
+
+        def response(status, body=b"", kind="text/plain"):
+            ctx = MagicMock()
+            obj = ctx.__enter__.return_value
+            obj.status_code = status
+            obj.headers = {"Content-Type": kind}
+            obj.iter_content.return_value = [body]
+            return ctx
+
+        row = article(_feed="https://decrypt.co/feed", url="https://decrypt.co/123/news",
+                      description="Payward launches xStocks")
+        net = MagicMock()
+        self.enterContext(patch.object(bot, "requests", net))
+        get = net.Session.return_value.__enter__.return_value.get
+        for link in ["https://decrypt.co.evil/123/news", "http://decrypt.co/123/news",
+                     "https://decrypt.co/123/..", "https://decrypt.co/123/news?next=1"]:
+            self.assertFalse(bot.article_text(dict(row, url=link), float("inf")))
+        self.assertFalse(bot.article_text(row, 0))
+        get.assert_not_called()
+        for status in [403, 429, 302]:
+            get.side_effect = [response(status)]
+            self.assertFalse(bot.article_text(row, float("inf")))
+            self.assertEqual(get.call_count, 1)
+            get.reset_mock()
+        get.side_effect = [response(200, b"User-agent: *\nDisallow: /")]
+        self.assertFalse(bot.article_text(row, float("inf")))
+        self.assertEqual(get.call_count, 1)
+        allow = b"User-agent: *\nAllow: /"
+        for status, body in [(403, b""), (429, b""), (302, b""), (200, b"x"*512001)]:
+            get.reset_mock()
+            get.side_effect = [response(200, allow), response(status, body, "text/html")]
+            self.assertFalse(bot.article_text(row, float("inf")))
+            self.assertEqual(get.call_count, 2)
+        page = (b"<article><header>Updated</header><p>Launch on December 17, 2026."
+                b"<script>PRIVATE</script></p></article>")
+        get.side_effect = [response(200, allow), response(200, page, "text/html")]
+        self.rows = [row]
+        bot.main()
+        self.assertEqual(row["article"], "Launch on December 17, 2026.")
+        self.assertFalse(get.call_args.kwargs["allow_redirects"])
+        for call in self.llm.messages.create.call_args_list:
+            self.assertIn(row["article"], call.kwargs["messages"][0]["content"])
+        self.assertEqual(len(self.out), 1)
+
+    def test_dispositions(self):
+        for response, reason in [(reply([]), "model_omission"), (RuntimeError(), "request_failure"),
+                                 (reply(verdict()), "accepted"), (None, "history")]:
+            self.log.clear()
+            self.out.clear()
+            if response is None:
+                self.log[bot.news_key(draft()["headline"])] = Clock.utcnow().isoformat()
+            self.llm.messages.create.side_effect = [reply([draft()]), response]
+            with patch("builtins.print") as log:
+                bot.main()
+            lines = [c.args[0] for c in log.call_args_list if c.args and
+                     str(c.args[0]).startswith("[verification] index=")]
+            self.assertEqual(lines, [f"[verification] index=0 reason={reason}"])
+            self.assertEqual(len(self.out), int(reason == "accepted"))
+
     def test_editorial_entry(self):
         import contextlib
         import io
@@ -170,7 +286,9 @@ class TestDigest(unittest.TestCase):
             return SimpleNamespace(stop_reason=reason, content=[SimpleNamespace(type="text", text=text)])
 
         xml = (b"<rss><channel><item><title>Payward launches xStocks</title>"
-               b"<description>Payward launches xStocks on December 17, 2026.</description>"
+               b"<description>Payward launches xStocks.</description>"
+               b'<content:encoded xmlns:content="http://purl.org/rss/1.0/modules/content/">'
+               + b"details " * 160 + b"Payward launches xStocks on December 17, 2026.</content:encoded>"
                b"<link>https://example.org/a</link><pubDate>Thu, 17 Dec 2026 13:00:00 GMT"
                b"</pubDate></item></channel></rss>")
         good = reply(verdict())
@@ -200,7 +318,8 @@ class TestDigest(unittest.TestCase):
         for responses, status, sends in cases:
             with self.subTest(status=status), contextlib.ExitStack() as stack:
                 api, net = Mock(), Mock()
-                net.get.return_value = Mock(status_code=200, content=xml)
+                net.get.side_effect = lambda url, **kw: Mock(
+                    status_code=200, content=xml if url == "https://decrypt.co/feed" else b"<rss/>")
                 create = api.Anthropic.return_value.messages.create
                 create.side_effect = responses
                 confirmed = sends and status != "[telegram] unconfirmed"
@@ -217,6 +336,8 @@ class TestDigest(unittest.TestCase):
                 runpy.run_path("crypto_news_bot.py", run_name="__main__")
                 self.assertEqual(create.call_count, len(responses))
                 self.assertEqual(net.post.call_count, sends)
+                for call in create.call_args_list:
+                    self.assertIn("December 17, 2026", call.kwargs["messages"][0]["content"])
                 if sends:
                     self.assertIn('"xStocks"', net.post.call_args.kwargs["json"]["text"])
                     self.assertIn(f"confirmed_stories={int(confirmed)}", log.getvalue())
