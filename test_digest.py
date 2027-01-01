@@ -46,6 +46,168 @@ def reply(value, key="verdicts"):
     return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(value))])
 
 
+class TestMarket(unittest.TestCase):
+    def setUp(self):
+        from datetime import timezone
+        self.ts = int(Clock.utcnow().replace(tzinfo=timezone.utc).timestamp()) - 180
+        self.global_data = dict(updated_at=self.ts, total_market_cap={"usd": 3.42e12},
+                                market_cap_change_percentage_24h_usd=1.2, total_volume={"usd": 98.5e9},
+                                market_cap_percentage={"btc": 57.4, "usdt": 6.25})
+        self.prices = {k: dict(usd=v, usd_24h_change=c, last_updated_at=self.ts)
+                       for k, v, c in [("bitcoin", 90000, 1), ("ethereum", 3100, -2),
+                                       ("solana", 141, 0), ("pax-gold", 3900, None)]}
+        self.net = Mock()
+        self.net.get.side_effect = self.get
+        self.net.post.return_value.json.return_value = {"ok": True, "result": {"message_id": 41}}
+        self.enterContext(patch.dict(os.environ, dict(env, GITHUB_EVENT_NAME="schedule"), clear=True))
+        self.enterContext(patch.multiple(bot, requests=self.net, datetime=Clock, time=Mock(), save_log=Mock()))
+
+    def get(self, url, **kwargs):
+        response = Mock(status_code=200, content=b"<rss/>")
+        if url == "https://api.coingecko.com/api/v3/global":
+            response.json.return_value = {"data": self.global_data}
+        elif url == "https://api.coingecko.com/api/v3/simple/price":
+            response.json.return_value = self.prices
+        return response
+
+    def test_snapshot(self):
+        text, observation = bot.fetch_market_snapshot({})
+        self.assertEqual(observation, {"timestamp": self.ts, "share": 6.25})
+        for fragment in ["CoinGecko", "3,42 Bio. USD", "+1,20 %", "98,50 Mrd. USD",
+                         "BTC-Dominanz  57,40 %", "USDT-Dominanz  6,25 %", "90.000,00 USD",
+                         "ETH  3.100,00 USD", "SOL  141,00 USD", "Gold (PAXG)  3.900,00 USD"]:
+            self.assertIn(fragment, text)
+        self.assertNotIn("Prozentpunkte", text)
+        self.assertNotIn("Nachrichten folgen", text)
+        self.assertNotIn("USDT.D", text)
+        self.assertEqual(self.net.get.call_count, 2)
+
+    def test_comparison(self):
+        previous = {"timestamp": self.ts - 30 * 3600, "share": 6.55}
+        log = {"__prices_date__": "2026-12-16", "__usdt_snapshot__": previous}
+        text, _ = bot.fetch_market_snapshot(log)
+        self.assertIn("-0,30 Prozentpunkte seit dem Überblick vom 16.12.2026, 10:27 CET", text)
+        for invalid in [None, {}, dict(previous, share=True), dict(previous, timestamp=self.ts),
+                        dict(previous, timestamp=self.ts - 10 * 86400)]:
+            log["__usdt_snapshot__"] = invalid
+            self.assertNotIn("Prozentpunkte", bot.fetch_market_snapshot(log)[0])
+
+    def test_missing_or_malformed(self):
+        self.global_data.update(total_volume=None, market_cap_percentage={"usdt": float("nan")},
+                                market_cap_change_percentage_24h_usd=False)
+        self.prices["bitcoin"]["usd_24h_change"] = None
+        self.prices["ethereum"]["last_updated_at"] -= 7200
+        self.prices["solana"]["usd"] = float("inf")
+        del self.prices["pax-gold"]
+        text, observation = bot.fetch_market_snapshot({})
+        self.assertIsNone(observation)
+        for fragment in ["Dominanz", "24 Std.", "ETH", "SOL", "Gold", "nan", "inf"]:
+            self.assertNotIn(fragment, text)
+        self.assertIn("BTC  90.000,00 USD", text)
+
+    def test_invalid_global(self):
+        for invalid in [None, {}, dict(self.global_data, updated_at=self.ts - 7200),
+                        dict(self.global_data, updated_at=self.ts + 7200),
+                        dict(self.global_data, total_market_cap={"usd": 0})]:
+            self.global_data = invalid
+            bot.daily_market({})
+        self.net.get.side_effect = RuntimeError("private")
+        bot.daily_market({})
+        self.net.post.assert_not_called()
+
+    def test_global_only_when_prices_fail(self):
+        self.net.get.side_effect = [self.get("https://api.coingecko.com/api/v3/global"),
+                                    RuntimeError("offline")]
+        text, _ = bot.fetch_market_snapshot({})
+        self.assertIn("USDT-Dominanz", text)
+        self.assertNotIn("PAXG", text)
+        self.assertNotIn("0,00 USD", text)
+
+    def test_rejected_story_still_allows_market(self):
+        api = Mock()
+        api.messages.create.side_effect = [reply([draft()]), reply([])]
+        log = {}
+        with patch.multiple(bot, load_log=lambda: {}, save_log=log.update,
+                            fetch_all=lambda: [article()], client=api):
+            bot.main()
+        self.net.post.assert_called_once()
+        self.assertIn("USDT-Dominanz", self.net.post.call_args.kwargs["json"]["text"])
+        self.assertEqual(log["__prices_date__"], "2026-12-17")
+        self.assertNotIn(bot.news_key(draft()["headline"]), log)
+        self.assertEqual(api.messages.create.call_count, 2)
+
+    def test_backup_marker(self):
+        from unittest.mock import mock_open
+        gist = {"__recent_titles__": ["headline"]}
+        backup = {"__prices_date__": "2026-12-17", "__recent_titles__": ["older"]}
+        self.net.get.side_effect = None
+        self.net.get.return_value.json.return_value = {
+            "files": {"silent_money_log.json": {"content": json.dumps(gist)}}}
+        with patch.multiple(bot, GIST_TOKEN="offline", GIST_ID="offline"), \
+                patch("os.path.exists", return_value=True), patch("builtins.open", mock_open(
+                    read_data=json.dumps(backup))):
+            log = bot.load_log()
+        self.assertEqual(log["__recent_titles__"], ["headline"])
+        bot.daily_market(log)
+        self.net.post.assert_not_called()
+
+    def test_retry_and_story_independence(self):
+        log = {}
+        self.net.post.return_value.json.side_effect = [
+            {"ok": True, "result": {}}, {"ok": True, "result": {"message_id": 7}},
+            {"ok": True, "result": {"message_id": 8}}]
+        api = Mock()
+        api.messages.create.side_effect = [reply([draft()]), reply(verdict())]
+        with patch.multiple(bot, load_log=lambda: dict(log), save_log=log.update,
+                            fetch_all=lambda: [article()], client=api):
+            bot.main()
+            self.assertNotIn("__prices_date__", log)
+            self.assertIn(bot.news_key(draft()["headline"]), log)
+            bot.main()
+            bot.main()
+        self.assertEqual(self.net.post.call_count, 3)
+        self.assertEqual(log["__prices_date__"], "2026-12-17")
+        self.assertEqual(log["__usdt_snapshot__"]["share"], 6.25)
+
+    def test_weekly_and_manual(self):
+        with patch.multiple(bot, load_log=lambda: {}, fetch_all=lambda: []):
+            with patch.object(Clock, "utcnow", return_value=Clock(2026, 12, 20, 18)):
+                bot.main()
+            with patch.dict(os.environ, GITHUB_EVENT_NAME="workflow_dispatch"):
+                bot.main()
+        self.net.get.assert_not_called()
+        self.net.post.assert_not_called()
+
+    def test_workflow_entry_market_only(self):
+        from unittest.mock import mock_open
+        api = Mock()
+        state = {}
+        for success in (False, True, True):
+            self.net.post.reset_mock()
+            self.net.post.return_value.json.return_value = {
+                "ok": True, "result": {"message_id": 123} if success else {}}
+            files = mock_open(read_data=json.dumps(state))
+            with patch.dict(sys.modules, {"requests": self.net, "anthropic": api}), \
+                    patch("datetime.datetime", Clock), patch("time.sleep"), \
+                    patch("os.path.exists", return_value=True), patch("builtins.open", files):
+                runpy.run_path("crypto_news_bot.py", run_name="__main__")
+            if state:
+                self.net.post.assert_not_called()
+                files().write.assert_not_called()
+                continue
+            self.net.post.assert_called_once()
+            text = self.net.post.call_args.kwargs["json"]["text"]
+            self.assertIn("USDT-Dominanz", text)
+            self.assertNotIn("Nachrichten", text)
+            if not success:
+                files().write.assert_not_called()
+                continue
+            state = json.loads("".join(call.args[0] for call in files().write.call_args_list))
+            self.assertEqual(state["__prices_date__"], "2026-12-17")
+            self.assertEqual(state["__usdt_snapshot__"]["timestamp"], self.ts)
+        api.Anthropic.return_value.messages.create.assert_not_called()
+
+
 class TestDigest(unittest.TestCase):
     def setUp(self):
         self.real_send = bot.send
@@ -216,6 +378,86 @@ class TestDigest(unittest.TestCase):
             self.assertEqual(rows[0]["url"], "https://example.org/b")
             self.assertEqual(rows[0]["description"], "Banco anunciou")
 
+    def test_history_window(self):
+        times = {"boundary": "2026-12-14T15:30:00", "expired": "2026-12-14T15:29:59",
+                 "offset": "2026-12-14T16:30:00+01:00", "broken": "unknown"}
+        log = {bot.news_key(k): v for k, v in times.items()}
+        log.update(__recent_titles__=[*times, "undated", None], __prices_date__="2026-12-17")
+        cleaned = bot.clean_log(log)
+        self.assertEqual(cleaned["__recent_titles__"], ["boundary", "offset"])
+        self.assertEqual(cleaned["__prices_date__"], "2026-12-17")
+        self.assertNotIn(bot.news_key("expired"), cleaned)
+        self.assertNotIn(bot.news_key("undated"), cleaned)
+
+    def test_expired_history_does_not_override_event_gate(self):
+        headline = draft()["headline"]
+        self.log.update(__recent_titles__=[headline])
+        self.log[bot.news_key(headline)] = "2026-12-11T10:00:00"
+        old = dict(i=0, time_quote="December 11, 2026", event_day="2026-12-11")
+        self.rows = [article(description="Payward launched xStocks on December 11, 2026.")]
+        self.llm.messages.create.side_effect = [reply([draft()]), reply([old]),
+                                                reply([draft()]), reply(verdict())]
+        bot.main()
+        self.assertFalse(self.out)
+        self.rows = [article()]
+        bot.main()
+        self.assertEqual(len(self.out), 1)
+        self.rows = [article("Exchange reports another milestone", url="https://example.org/b")]
+        self.llm.messages.create.side_effect = [reply([draft()])]
+        bot.main()
+        self.assertEqual(len(self.out), 1)
+        self.assertEqual(self.llm.messages.create.call_count, 5)
+
+    def test_hidden_evidence(self):
+        for attr in ["hidden", 'HIDDEN="false"', 'style="color: red; DISPLAY: none !important;"']:
+            for feed in [True, False]:
+                with self.subTest(attr=attr, feed=feed):
+                    html = (f"<article><div {attr}><div><p>Launch on December 17, 2026.</p></div>"
+                            "<p>Still hidden.</p></div><p>Visible sentence.</p>"
+                            "<div><p hidden>Invisible</p><p aria-hidden='true'>Public.</p></div></article>")
+                    text = bot.visible_text(html, feed)
+                    self.assertEqual(text, "Visible sentence. Public.")
+                    row = article(description=text)
+                    self.assertEqual(bot.evidence_status(row, verdict()[0], Clock.utcnow()), "not_literal")
+                    row["description"] = bot.visible_text(
+                        "<article><p><img hidden>Launch on December 17, 2026.</p></article>", feed)
+                    self.assertEqual(bot.evidence_status(row, verdict()[0], Clock.utcnow()), "accepted")
+        for tag in bot.ArticleText.EXCLUDE:
+            self.assertEqual(bot.visible_text(f"<{tag}>secret</{tag}>public", True), "public")
+
+    def test_feed_hidden_markup(self):
+        with patch.object(bot.requests, "get") as get:
+            for markup in ['<div hidden="hidden"><p>PRIVATE</p></div><p>Visible</p>',
+                           '<![CDATA[<div hidden><p>PRIVATE</p></div><p>Visible</p>]]>']:
+                get.return_value.content = (
+                    '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Title</title>'
+                    '<link href="https://example.org/"/><published>2026-12-17T11:00:00Z</published>'
+                    f'<content>{markup}</content></entry></feed>').encode()
+                rows = bot.fetch_rss("feed", "Source", "bank", "en")
+                self.assertEqual(rows[0]["description"], "Visible")
+
+    def test_article_admission(self):
+        row = article(_feed="https://decrypt.co/feed", url="https://decrypt.co/123/news")
+        bad = dict(row, url=row["url"] + "?id=PRIVATE")
+        with patch.object(bot, "article_text", return_value="text" * 400) as fetch, \
+                patch("builtins.print") as log:
+            chosen, _ = bot.candidates([bad, row, article()], Clock.utcnow())
+            fetch.assert_called_once()
+            self.assertIs(fetch.call_args.args[0], row)
+            self.assertIn(row, chosen)
+            log.assert_any_call("[article] stage=candidates reason=url_ineligible count=1")
+            log.assert_any_call("[article] stage=candidates reason=feed_ineligible count=1")
+            log.assert_any_call("[article] stage=candidates reason=selection_input count=1")
+            self.assertNotIn("PRIVATE", str(log.call_args_list))
+            chosen, _ = bot.candidates([dict(row)], Clock.utcnow(), budget=400)
+            self.assertFalse(chosen)
+            log.assert_any_call("[article] stage=candidates reason=budget_excluded count=1")
+            self.rows = [row]
+            self.llm.messages.create.side_effect = [reply([], "stories")]
+            bot.main()
+            log.assert_any_call("[article] stage=verification admitted=0 excluded=1")
+            self.assertFalse(self.out)
+
     def test_article_policy(self):
         from unittest.mock import MagicMock
 
@@ -251,11 +493,32 @@ class TestDigest(unittest.TestCase):
             get.side_effect = [response(200, allow), response(status, body, "text/html")]
             self.assertFalse(bot.article_text(row, float("inf")))
             self.assertEqual(get.call_count, 2)
+        for result, label in [
+            (response(200, b"<p>PRIVATE paywall</p>", "text/html"), "publisher reason=policy"),
+            (response(200, b"<article><p hidden>PRIVATE</p></article>", "text/html"), "parse reason=empty"),
+            (response(200, b"PRIVATE", "application/json"), "publisher reason=headers"),
+            (response(200, b"x"*512001, "text/html"), "publisher reason=size"),
+            (response(429), "publisher reason=http_429"),
+            (RuntimeError("PRIVATE"), "publisher reason=exception"),
+        ]:
+            get.side_effect = [response(200, allow), result]
+            with patch("builtins.print") as log:
+                self.assertFalse(bot.article_text(row, float("inf")))
+                self.assertIn(label, str(log.call_args_list))
+                self.assertNotIn("PRIVATE", str(log.call_args_list))
+        with patch("builtins.print") as log:
+            self.assertFalse(bot.article_text(row, 0))
+            self.assertIn("robots reason=deadline", str(log.call_args_list))
+            get.side_effect = [response(200, b"User-agent: *\nDisallow: /")]
+            self.assertFalse(bot.article_text(row, float("inf")))
+            self.assertIn("robots reason=policy", str(log.call_args_list))
         page = (b"<article><header>Updated</header><p>Launch on December 17, 2026."
                 b"<script>PRIVATE</script></p></article>")
         get.side_effect = [response(200, allow), response(200, page, "text/html")]
         self.rows = [row]
-        bot.main()
+        with patch("builtins.print") as log:
+            bot.main()
+            log.assert_any_call("[article] stage=verification admitted=1 excluded=0")
         self.assertEqual(row["article"], "Launch on December 17, 2026.")
         self.assertFalse(get.call_args.kwargs["allow_redirects"])
         for call in self.llm.messages.create.call_args_list:
@@ -276,6 +539,34 @@ class TestDigest(unittest.TestCase):
                      str(c.args[0]).startswith("[verification] index=")]
             self.assertEqual(lines, [f"[verification] index=0 reason={reason}"])
             self.assertEqual(len(self.out), int(reason == "accepted"))
+
+    def test_script_hidden_date_no_send(self):
+        from unittest.mock import mock_open
+        xml = (b"<rss><channel><item><title>Payward launches xStocks</title>"
+               b"<description><![CDATA[<div hidden><p>Launch on December 17, 2026.</p></div>"
+               b"<p>Payward launches xStocks.</p>]]></description>"
+               b"<link>https://example.org/a</link><pubDate>Thu, 17 Dec 2026 13:00:00 GMT"
+               b"</pubDate></item></channel></rss>")
+        api, net = Mock(), Mock()
+        net.get.side_effect = lambda url, **kw: Mock(
+            status_code=200, content=xml if url == "https://decrypt.co/feed" else b"<rss/>")
+        create = api.Anthropic.return_value.messages.create
+        create.side_effect = [reply([draft()]), reply(verdict())]
+        files = mock_open(read_data='{"__prices_date__":"2026-12-17"}')
+        self.enterContext(patch.dict(os.environ, env, clear=True))
+        self.enterContext(patch.dict(sys.modules, {"requests": net, "anthropic": api}))
+        self.enterContext(patch("datetime.datetime", Clock))
+        self.enterContext(patch("time.sleep"))
+        self.enterContext(patch("os.path.exists", return_value=True))
+        self.enterContext(patch("builtins.open", files))
+        log = self.enterContext(patch("builtins.print"))
+        runpy.run_path("crypto_news_bot.py", run_name="__main__")
+        self.assertEqual(create.call_count, 2)
+        for call in create.call_args_list:
+            self.assertNotIn("December 17, 2026", call.kwargs["messages"][0]["content"])
+        log.assert_any_call("[verification] index=0 reason=not_literal")
+        net.post.assert_not_called()
+        files().write.assert_not_called()
 
     def test_editorial_entry(self):
         import contextlib
@@ -330,14 +621,22 @@ class TestDigest(unittest.TestCase):
                 stack.enter_context(patch("datetime.datetime", Clock))
                 stack.enter_context(patch("time.sleep"))
                 stack.enter_context(patch("os.path.exists", return_value=True))
-                files = mock_open(read_data='{"__prices_date__":"2026-12-17"}')
+                files = mock_open(read_data=json.dumps({
+                    "__prices_date__": "2026-12-17",
+                    "__recent_titles__": ["EXPIRED", "UNDATED", "RECENT"],
+                    bot.news_key("EXPIRED"): "2026-12-11T10:00:00",
+                    bot.news_key("RECENT"): "2026-12-16T10:00:00"}))
                 stack.enter_context(patch("builtins.open", files))
                 log = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
                 runpy.run_path("crypto_news_bot.py", run_name="__main__")
                 self.assertEqual(create.call_count, len(responses))
                 self.assertEqual(net.post.call_count, sends)
                 for call in create.call_args_list:
-                    self.assertIn("December 17, 2026", call.kwargs["messages"][0]["content"])
+                    prompt = call.kwargs["messages"][0]["content"]
+                    self.assertIn("December 17, 2026", prompt)
+                    self.assertIn("- RECENT", prompt)
+                    self.assertNotIn("EXPIRED", prompt)
+                    self.assertNotIn("UNDATED", prompt)
                 if sends:
                     self.assertIn('"xStocks"', net.post.call_args.kwargs["json"]["text"])
                     self.assertIn(f"confirmed_stories={int(confirmed)}", log.getvalue())

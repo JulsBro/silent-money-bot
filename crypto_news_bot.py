@@ -9,6 +9,7 @@ from email.utils import parsedate_to_datetime
 from itertools import zip_longest
 import re
 from anthropic import Anthropic
+from collections import Counter
 from html.parser import HTMLParser
 from urllib.robotparser import RobotFileParser
 from zoneinfo import ZoneInfo
@@ -32,11 +33,6 @@ client = Anthropic(api_key=ANTHROPIC_API_KEY)
 
 DEDUP_HOURS = 72
 
-SLOT_NAMES = {
-    5: "🌅 Morgen", 9: "☀️ Mittag",
-    12: "📊 Nachmittag", 15: "🌆 Abend", 18: "🌙 Nacht",
-}
-
 # ─── LOG via GitHub Gist (persistenter Speicher) ──────────────────────────────
 
 def load_log() -> dict:
@@ -50,9 +46,20 @@ def load_log() -> dict:
             )
             r.raise_for_status()
             content = r.json()["files"]["silent_money_log.json"]["content"]
-            return json.loads(content)
-        except Exception as e:
-            print(f"[Gist] Ladefehler: {e}")
+            log = json.loads(content)
+            # A previous Gist write may have failed while the Git backup succeeded.
+            if not prices_shown_today(log) and os.path.exists("sent_news_log.json"):
+                try:
+                    with open("sent_news_log.json") as f:
+                        backup = json.load(f)
+                    if prices_shown_today(backup):
+                        log["__prices_date__"] = backup["__prices_date__"]
+                        log["__usdt_snapshot__"] = backup.get("__usdt_snapshot__")
+                except (OSError, ValueError, AttributeError):
+                    print("[market] backup_unavailable")
+            return log
+        except Exception:
+            print("[Gist] Ladefehler")
     # Fallback: lokale Datei
     try:
         if os.path.exists("sent_news_log.json"):
@@ -74,20 +81,41 @@ def save_log(log: dict) -> None:
 
     if GIST_TOKEN and GIST_ID:
         try:
-            requests.patch(
+            response = requests.patch(
                 f"https://api.github.com/gists/{GIST_ID}",
                 headers={"Authorization": f"token {GIST_TOKEN}"},
                 json={"files": {"silent_money_log.json": {"content": json.dumps(log, ensure_ascii=False, indent=2)}}},
                 timeout=15,
             )
+            response.raise_for_status()
             print("[Gist] Log gespeichert ✅")
-        except Exception as e:
-            print(f"[Gist] Speicherfehler: {e}")
+        except Exception:
+            print("[Gist] Speicherfehler")
 
 
 def clean_log(log: dict) -> dict:
-    cutoff = (datetime.utcnow() - timedelta(hours=DEDUP_HOURS)).isoformat()
-    return {k: v for k, v in log.items() if k.startswith("__") or v >= cutoff}
+    now = datetime.utcnow()
+    cutoff = now - timedelta(hours=DEDUP_HOURS)
+    active = {k: v for k, v in log.items() if k.startswith("__")}
+    for key, value in log.items():
+        if key.startswith("__") or not isinstance(value, str):
+            continue
+        try:
+            # mark_sent writes naive UTC. Also accept explicit offsets.
+            stamp = datetime.fromisoformat(value)
+            if stamp.tzinfo:
+                stamp = stamp.astimezone(timezone.utc).replace(tzinfo=None)
+        except (ValueError, OverflowError):
+            continue
+        if cutoff <= stamp <= now:
+            active[key] = value
+    titles = log.get("__recent_titles__", [])
+    if not isinstance(titles, list):
+        titles = []
+    active["__recent_titles__"] = [
+        t for t in titles if isinstance(t, str) and t.strip() and news_key(t) in active
+    ]
+    return active
 
 
 def prices_shown_today(log: dict) -> bool:
@@ -153,49 +181,110 @@ def mark_sent(items: list, log: dict) -> dict:
 
 # ─── MARKTPREISE ──────────────────────────────────────────────────────────────
 
-def fetch_market_snapshot() -> str:
+def number(value):
+    return type(value) in (int, float) and abs(value) < 1e30
+
+
+def dominance(value):
+    return number(value) and 0 < value <= 100
+
+
+def de(value, spec=",.2f"):
+    return format(value, spec).translate(str.maketrans(",.", ".,"))
+
+
+def change_24h(value):
+    return f"  ({de(value, '+.2f')} % in 24 Std.)" if number(value) and value >= -100 else ""
+
+
+def market_data(route, **params):
     try:
-        r = requests.get(
-            "https://api.coingecko.com/api/v3/simple/price",
-            params={"ids": "bitcoin,ethereum,solana,pax-gold",
-                    "vs_currencies": "usd", "include_24hr_change": "true"},
-            timeout=15,
-        )
-        r.raise_for_status()
-        data = r.json()
-        g    = requests.get("https://api.coingecko.com/api/v3/global", timeout=15).json()
-        gd   = g.get("data", {})
-        mcap = gd.get("total_market_cap", {}).get("usd", 0)
-        dom  = gd.get("market_cap_percentage", {}).get("btc", 0)
+        response = requests.get("https://api.coingecko.com/api/v3/" + route,
+                                params=params, timeout=15)
+        response.raise_for_status()
+        data = response.json()
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
+    print(f"[market] unavailable route={route}")
+    return {}
 
-        def fmt(coin):
-            p = data.get(coin, {}).get("usd", 0)
-            c = data.get(coin, {}).get("usd_24h_change", 0)
-            a = "▲" if c >= 0 else "▼"
-            s = "+" if c >= 0 else ""
-            return f"${p:,.0f}  {a}{s}{c:.1f}%" if p > 1000 else f"${p:,.2f}  {a}{s}{c:.1f}%"
 
-        mcap_s    = f"${mcap/1e12:.2f}T" if mcap > 1e12 else f"${mcap/1e9:.0f}B"
-        now_b     = berlin_now()
-        slot_name = SLOT_NAMES.get(min(SLOT_NAMES, key=lambda h: abs(h - now_b.hour)), "📊")
+def fetch_market_snapshot(log):
+    data = market_data("global").get("data")
+    if not isinstance(data, dict):
+        return None
+    stamp = data.get("updated_at")
+    now = berlin_now()
 
-        return (
-            f"💼 <b>SILENT MONEY</b> — {slot_name}\n"
-            f"{now_b.strftime('%d.%m.%Y  %H:%M')} Berlin\n"
-            f"{'─'*30}\n"
-            f"₿  <b>BTC</b>    {fmt('bitcoin')}\n"
-            f"Ξ  <b>ETH</b>    {fmt('ethereum')}\n"
-            f"◎  <b>SOL</b>    {fmt('solana')}\n"
-            f"🥇 <b>Gold</b>   {fmt('pax-gold')}\n"
-            f"{'─'*30}\n"
-            f"🌍 Krypto-Markt:  <b>{mcap_s}</b>\n"
-            f"👑 BTC Dominanz: <b>{dom:.1f}%</b>\n"
-            f"{'─'*30}\n"
-            f"Nachrichten folgen 👇"
-        )
-    except Exception as e:
-        print(f"[Markt] {e}")
-        return "📊 <b>Marktdaten nicht verfügbar</b>\n\nNachrichten folgen 👇"
+    def current(ts):
+        return type(ts) is int and 0 <= berlin_now().timestamp() - ts <= 3600
+
+    def field(key, currency):
+        group = data.get(key)
+        return group.get(currency) if isinstance(group, dict) else None
+
+    cap = field("total_market_cap", "usd")
+    if not current(stamp) or not number(cap) or cap <= 0:
+        return None
+    zone = now.tzinfo
+    updated = datetime.fromtimestamp(stamp, zone)
+    lines = ["📊 <b>SILENT MONEY · Marktüberblick</b>",
+             f"CoinGecko · Gesamtmarkt vom {updated:%d.%m.%Y, %H:%M %Z}", "",
+             f"Marktkapitalisierung  <b>{de(cap / 1e12)} Bio. USD</b>"
+             + change_24h(data.get("market_cap_change_percentage_24h_usd"))]
+    volume = field("total_volume", "usd")
+    if number(volume) and volume > 0:
+        lines.append(f"Handelsvolumen (24 Std.)  {de(volume / 1e9)} Mrd. USD")
+    btc = field("market_cap_percentage", "btc")
+    if dominance(btc):
+        lines.append(f"BTC-Dominanz  {de(btc)} %")
+    usdt = field("market_cap_percentage", "usdt")
+    observation = None
+    if dominance(usdt):
+        lines.append(f"<b>USDT-Dominanz  {de(usdt)} %</b>")
+        observation = {"timestamp": stamp, "share": usdt}
+        previous = log.get("__usdt_snapshot__")
+        if isinstance(previous, dict):
+            ts, share = previous.get("timestamp"), previous.get("share")
+            if type(ts) is int and stamp - 7 * 86400 <= ts < stamp and dominance(share):
+                then = datetime.fromtimestamp(ts, zone)
+                if then.date().isoformat() == log.get("__prices_date__"):
+                    lines.append(f"{de(usdt - share, '+.2f')} Prozentpunkte seit dem Überblick "
+                                 f"vom {then:%d.%m.%Y, %H:%M %Z}")
+    coins = {"bitcoin": "BTC", "ethereum": "ETH", "solana": "SOL", "pax-gold": "Gold (PAXG)"}
+    prices = market_data("simple/price", ids=",".join(coins), vs_currencies="usd",
+                         include_24hr_change="true", include_last_updated_at="true")
+    quotes = []
+    for key, name in coins.items():
+        row = prices.get(key)
+        if not isinstance(row, dict) or not current(row.get("last_updated_at")):
+            continue
+        price = row.get("usd")
+        if number(price) and price > 0:
+            quotes.append(f"{name}  {de(price)} USD" + change_24h(row.get("usd_24h_change")))
+    if quotes:
+        lines.extend(["", *quotes])
+    return "\n".join(lines), observation
+
+
+def daily_market(log):
+    if prices_shown_today(log):
+        return
+    snapshot = fetch_market_snapshot(log)
+    if not snapshot:
+        print("[market] no_current_data")
+        return
+    text, observation = snapshot
+    if not send(text):
+        print("[market] unconfirmed")
+        return
+    mark_prices(log)
+    log["__usdt_snapshot__"] = observation
+    save_log(log)
+    print("[market] confirmed")
+    time.sleep(3)
 
 
 # ─── QUELLEN ──────────────────────────────────────────────────────────────────
@@ -306,28 +395,47 @@ NEWSAPI_QUERIES = [
 ]
 
 
+def explicitly_hidden(attrs):
+    for name, value in attrs:
+        if name == "hidden":
+            return True
+        if name == "style":
+            style = re.sub(r"/\*.*?\*/", "", value or "", flags=re.S)
+            if re.search(r"(?:^|;)\s*display\s*:\s*none\s*(?:!\s*important\s*)?(?:;|$)", style, re.I):
+                return True
+    return False
+
+
 class ArticleText(HTMLParser):
-    """Only visible paragraph text, never timestamps from page metadata."""
+    """Exclude explicit hiding and non-content containers, without rendering CSS."""
+    VOID = set("area base br col embed hr img input link meta param source track wbr".split())
+    EXCLUDE = set("script style nav time aside header footer noscript template form".split())
+
     def __init__(self, feed=False):
         super().__init__()
         self.is_feed, self.stack, self.parts = feed, [], []
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("article", "p", "script", "style", "nav", "time", "aside",
-                   "header", "footer", "noscript", "template", "form"):
-            self.stack.append(tag)
         if tag in ("br", "p", "div", "li"):
             self.parts.append(" ")
+        if tag in self.VOID:
+            return
+        hidden = explicitly_hidden(attrs)
+        blocked = hidden or tag in self.EXCLUDE or (bool(self.stack) and self.stack[-1][1])
+        self.stack.append((tag, blocked))
 
     def handle_endtag(self, tag):
-        if tag in self.stack:
-            del self.stack[len(self.stack) - 1 - self.stack[::-1].index(tag):]
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
         if tag in ("p", "div", "li"):
             self.parts.append(" ")
 
     def handle_data(self, data):
-        if (self.is_feed or ("article" in self.stack and "p" in self.stack)) and all(
-                tag in ("article", "p") for tag in self.stack):
+        if self.stack and self.stack[-1][1]:
+            return
+        if self.is_feed or (("article", False) in self.stack and ("p", False) in self.stack):
             self.parts.append(data)
 
 
@@ -347,53 +455,76 @@ ARTICLE_PATHS = {
 AGENT = "SilentMoneyBot"
 
 
+class ArticleSkip(Exception):
+    """Static reason only. Never log third-party response text or exceptions."""
+
+
 def bounded_page(session, url, kind, deadline):
     if monotonic() >= deadline:
-        return ""
+        raise ArticleSkip("deadline")
     with session.get(url, stream=True, allow_redirects=False, timeout=(2, 3),
                      headers={"User-Agent": AGENT, "Accept-Encoding": "identity"}) as r:
         if r.status_code != 200:
-            print(f"[article] status={r.status_code}")
-            return ""
+            raise ArticleSkip(f"http_{r.status_code}")
         if (r.headers.get("Content-Type", "").split(";")[0].lower() != kind
                 or r.headers.get("Content-Encoding", "identity") != "identity"
                 or r.headers.get("X-Robots-Tag")):
-            return ""
+            raise ArticleSkip("headers")
         data = bytearray()
         for chunk in r.iter_content(8192):
-            if len(data) + len(chunk) > 512000 or monotonic() >= deadline:
-                return ""
+            if len(data) + len(chunk) > 512000:
+                raise ArticleSkip("size")
+            if monotonic() >= deadline:
+                raise ArticleSkip("deadline")
             data.extend(chunk)
+        if monotonic() >= deadline:
+            raise ArticleSkip("deadline")
+        if not data:
+            raise ArticleSkip("empty_response")
         return data.decode("utf-8")
 
 
-def article_text(row, deadline):
+def article_eligibility(row):
     rule = ARTICLE_PATHS.get(row.get("_feed"))
     if not rule:
-        return ""
+        return "feed_ineligible"
     host, path = rule
+    if not re.fullmatch(re.escape("https://" + host) + path, row.get("url") or ""):
+        return "url_ineligible"
+    return "eligible"
+
+
+def article_text(row, deadline):
+    if article_eligibility(row) != "eligible":
+        return ""
+    host, _ = ARTICLE_PATHS[row["_feed"]]
     url = row["url"]
     origin = "https://" + host
-    if not re.fullmatch(re.escape(origin) + path, url):
-        return ""
+    stage = "robots"
     try:
         with requests.Session() as session:
             session.trust_env = False
             rules = bounded_page(session, origin + "/robots.txt", "text/plain", deadline)
             if not rules or re.search(r"(?i)noai|ai-input=no|crawl-delay|request-rate", rules):
-                return ""
+                raise ArticleSkip("policy")
             robots = RobotFileParser()
             robots.parse(rules.splitlines())
             # urllib.robotparser does not implement wildcard paths or end anchors.
             if re.search(r"(?im)^\s*disallow:[^#\n]*[*$]", rules) or not robots.can_fetch(AGENT, url):
-                return ""
+                raise ArticleSkip("policy")
+            stage = "publisher"
             markup = bounded_page(session, url, "text/html", deadline)
             if not markup or re.search(r'(?i)paywall|noai|nosnippet|noarchive|isAccessibleForFree["\s:]+false', markup):
-                return ""
-            return visible_text(markup)[:6000]
+                raise ArticleSkip("policy")
+            stage = "parse"
+            text = visible_text(markup)[:6000]
+            reason = "extracted" if text else "empty"
+    except ArticleSkip as exc:
+        reason, text = str(exc), ""
     except Exception:
-        print("[article] unavailable")
-        return ""
+        reason, text = "exception", ""
+    print(f"[article] host={host} stage={stage} reason={reason} chars={len(text)}")
+    return text
 
 
 def fetch_rss(url, source, cat, lang):
@@ -406,9 +537,17 @@ def fetch_rss(url, source, cat, lang):
         for item in (root.findall(".//{*}item") + root.findall("{*}entry"))[:12]:
             def field(name):
                 node = item.find("{*}" + name)
-                return "" if node is None else "".join(node.itertext()).strip()
+                if node is None or explicitly_hidden(node.items()):
+                    return ""
+                if len(node) and name in ("description", "summary", "encoded", "content", "title"):
+                    # Preserve hidden ancestors in inline XML/XHTML, including namespaced tags.
+                    node.tail = None
+                    for child in node.iter():
+                        child.tag = child.tag.split("}")[-1]
+                    return ET.tostring(node, encoding="unicode")
+                return "".join(node.itertext()).strip()
 
-            title = field("title")
+            title = visible_text(field("title"), True)
             link = field("link") or next((a.get("href") for a in item.findall("{*}link")
                                            if a.get("rel", "alternate") == "alternate"), "")
             atom = item.tag.split("}")[-1] == "entry"
@@ -632,15 +771,22 @@ def candidates(news, now, budget=13000):
     chosen, records = [], []
     remaining = budget - 2
     attempted, deadline = set(), monotonic() + 18
+    counts = Counter()
     for batch in zip_longest(*queues):
         for row in batch:
             if not row:
                 continue
             feed = row.get("_feed")
-            if feed in ARTICLE_PATHS and feed not in attempted and monotonic() < deadline:
+            eligibility = article_eligibility(row)
+            if eligibility != "eligible":
+                counts[eligibility] += 1
+            elif feed in attempted:
+                counts["feed_limit"] += 1
+            elif monotonic() >= deadline:
+                counts["deadline"] += 1
+            else:
                 attempted.add(feed)
                 row["article"] = article_text(row, deadline)
-                print(f"[article] chars={len(row['article'])}")
             record = json.dumps(dict(i=len(chosen), title=row["title"][:240],
                                      source=row["source"], published=row["published"],
                                      event_at=row.get("event_at"),
@@ -651,6 +797,12 @@ def candidates(news, now, budget=13000):
                 records.append(record)
                 chosen.append(row)
                 remaining -= len(record) + 1
+                if row.get("article"):
+                    counts["selection_input"] += 1
+            elif row.get("article"):
+                counts["budget_excluded"] += 1
+    for reason, count in sorted(counts.items()):
+        print(f"[article] stage=candidates reason={reason} count={count}")
     return chosen, "[" + ",".join(records) + "]"
 
 
@@ -996,6 +1148,10 @@ def main():
     log = clean_log(log)
     print(f"📋 Log: {len([k for k in log if not k.startswith('__')])} Einträge")
 
+    # Persist the daily receipt even if the news pipeline returns early.
+    if not is_weekly and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        daily_market(log)
+
     # 2. Nachrichten holen
     raw = fetch_all()
     if not raw:
@@ -1003,21 +1159,14 @@ def main():
 
     # 3. Bereits gesendete filtern (nach Hash)
     filtered = filter_sent(raw, log)
-    history = {event_key(t) for t in log.get("__recent_titles__", []) if news_key(t) in log}
+    recent_titles = log["__recent_titles__"]
+    history = {event_key(t) for t in recent_titles}
     filtered = [n for n in filtered if event_key(n["title"]) not in history]
     if not filtered:
         return
 
-    # 4. Bereits gesendete Headlines für Claude (semantische Deduplizierung)
-    recent_headlines = [v for k, v in log.items() if not k.startswith("__")]
-    # Wir speichern Headlines separat
-    recent_titles = log.get("__recent_titles__", [])
-
     # 5. Claude wählt aus
     selected = summarize(filtered, recent_titles, is_weekly)
-    if not selected:
-        return
-
     # 5b. Selbstprüfung — Claude checkt nochmal auf Duplikate
     pending = []
     for item in selected:
@@ -1025,6 +1174,9 @@ def main():
             print(f"[verification] index={item['index']} reason=history")
         else:
             pending.append(item)
+    with_text = sum(bool(row.get("article")) for row in filtered)
+    admitted = sum(bool(item["_source"].get("article")) for item in pending)
+    print(f"[article] stage=verification admitted={admitted} excluded={with_text - admitted}")
     selected = self_check_duplicates(pending, recent_titles)
     if not selected:
         return
@@ -1033,10 +1185,6 @@ def main():
     if is_weekly:
         send(f"📅 <b>SILENT MONEY — Wochenrückblick</b>\n"
              f"{now_b.strftime('%d.%m.%Y')} · Die wichtigsten Ereignisse\n\nWas wirklich zählte 👇")
-        time.sleep(3)
-    elif not prices_shown_today(log):
-        if send(fetch_market_snapshot()):
-            log = mark_prices(log)
         time.sleep(3)
 
     sent = []
