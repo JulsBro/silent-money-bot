@@ -1,9 +1,7 @@
 {
   "__prices_shown_date__": "2026-04-24",
-  "__prices_date__": "2026-12-25",
+  "__prices_date__": "2027-01-01",
   "__recent_titles__": [
-    "Bank of England legt finale Sterling-Stablecoin-Regeln fest",
-    "Coinbase beschleunigt Post-Quanten-Vault-Upgrade drastisch",
     "Coinbase startet US-Aktien-Perpetuals mit 57 Listings",
     "Nvidia stoppt legale Chip-Lieferungen nach China",
     "23.100 BTC aus 15 Jahren Dormanz bewegen sich rekordschnell",
@@ -61,10 +59,16 @@
     "Ethereum-Forscher identifizieren verheerendere ECC-Attacke",
     "KuCoin fordert EU-Sanktionsverbot heraus, Frist 7. Januar",
     "US-Senat bestätigt Trump-Kommissare bei SEC und CFTC",
-    "Trump verspricht Gesetz zur KI-Chip-Exportbeschränkung nach China"
+    "Trump verspricht Gesetz zur KI-Chip-Exportbeschränkung nach China",
+    "Anthropic sendete Chat-Daten unbeabsichtigt zwei Jahre lang weiter",
+    "Neue Tech-Gesetze 2027: Soziale Medien und AI unter Regulierung"
   ],
-  "3b12a8e4e3a1d01eac67947632953b02": "2026-12-25T20:21:12.390094",
-  "930a1af578dec243744acb6932d61ecb": "2026-12-25T20:21:12.390094",
-  "92bf9d87956071e0b3cdcea590512b5f": "2026-12-25T20:21:12.390094",
-  "053515d7a488c6b26f15327df019a9fb": "2026-12-25T20:21:12.390094"
+  "5a8aafac13b4851c5b96604eb7d089ae": "2027-01-01T20:13:00.433352",
+  "e080ff56cdc3df3c73c98f41226e11f7": "2027-01-01T20:13:00.433352",
+  "55b6f79ccaab6556b73ba8acdc86031e": "2027-01-01T20:13:00.433352",
+  "521b6952a348880edc38a9d84888993e": "2027-01-01T20:13:00.433352",
+  "13d08a97dd070c6b5beffe86b9c1d673": "2027-01-01T20:13:00.433352",
+  "89f47b02abee783226226145bdffdcc9": "2027-01-01T20:13:00.433352",
+  "0c941e264e2d299d12952a81f2e2c2c5": "2027-01-01T20:13:00.433352",
+  "1cdd0296826dbfddd56ca577200dd59c": "2027-01-01T20:13:00.433352"
 }
