@@ -2,6 +2,7 @@
 import json
 import os
 import runpy
+import delivery
 from zoneinfo import ZoneInfo
 import sys
 import unittest
@@ -36,7 +37,7 @@ def draft(headline="Payward startet xStocks", body="Payward meldet den Start von
 
 
 def verdict():
-    return [{"i": 0, "event_day": "2026-12-17", "time_quote": "December 17, 2026"}]
+    return [{"i": 0, "german": True, "event_day": "2026-12-17", "time_quote": "December 17, 2026"}]
 
 
 def reply(value, key="verdicts"):
@@ -46,8 +47,16 @@ def reply(value, key="verdicts"):
     return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(value))])
 
 
+def sandbox_ledger(clock):
+    ledger = delivery.Ledger(clock, dict(day=clock().date().isoformat(), used=0, confirmed=0, market=False, batch="fixture", held={},
+                                         weekly=False, history=delivery.digest({})), Mock())
+    ledger.history = lambda fallback: fallback()
+    return ledger
+
+
 class TestMarket(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(delivery, "open_ledger", side_effect=sandbox_ledger))
         from datetime import timezone
         self.ts = int(Clock.utcnow().replace(tzinfo=timezone.utc).timestamp()) - 180
         self.global_data = dict(updated_at=self.ts, total_market_cap={"usd": 3.42e12},
@@ -82,11 +91,21 @@ class TestMarket(unittest.TestCase):
         self.assertNotIn("USDT.D", text)
         self.assertEqual(self.net.get.call_count, 2)
 
+    def test_mobile_layout(self):
+        sections = bot.fetch_market_snapshot({})[0].split("\n\n")
+        self.assertEqual(len(sections), 4)
+        self.assertIn("17.12.2026 · 16:27 CET · CoinGecko", sections[0])
+        self.assertTrue(sections[1].startswith("<b>USDT-Dominanz"))
+        self.assertIn("\nBTC-Dominanz", sections[1])
+        self.assertIn("(+1,20 %) in 24 Std.", sections[2])
+        self.assertEqual([line.split()[0] for line in sections[3].splitlines()[1:]],
+                         ["BTC", "ETH", "SOL", "Gold"])
+
     def test_comparison(self):
         previous = {"timestamp": self.ts - 30 * 3600, "share": 6.55}
         log = {"__prices_date__": "2026-12-16", "__usdt_snapshot__": previous}
         text, _ = bot.fetch_market_snapshot(log)
-        self.assertIn("-0,30 Prozentpunkte seit dem Überblick vom 16.12.2026, 10:27 CET", text)
+        self.assertIn("-0,30 Prozentpunkte\nseit 16.12.2026, 10:27 CET", text)
         for invalid in [None, {}, dict(previous, share=True), dict(previous, timestamp=self.ts),
                         dict(previous, timestamp=self.ts - 10 * 86400)]:
             log["__usdt_snapshot__"] = invalid
@@ -110,9 +129,9 @@ class TestMarket(unittest.TestCase):
                         dict(self.global_data, updated_at=self.ts + 7200),
                         dict(self.global_data, total_market_cap={"usd": 0})]:
             self.global_data = invalid
-            bot.daily_market({})
+            bot.market_candidate({}, sandbox_ledger(bot.berlin_now))
         self.net.get.side_effect = RuntimeError("private")
-        bot.daily_market({})
+        bot.market_candidate({}, sandbox_ledger(bot.berlin_now))
         self.net.post.assert_not_called()
 
     def test_global_only_when_prices_fail(self):
@@ -148,10 +167,10 @@ class TestMarket(unittest.TestCase):
                     read_data=json.dumps(backup))):
             log = bot.load_log()
         self.assertEqual(log["__recent_titles__"], ["headline"])
-        bot.daily_market(log)
+        bot.market_candidate(log, sandbox_ledger(bot.berlin_now))
         self.net.post.assert_not_called()
 
-    def test_retry_and_story_independence(self):
+    def test_ambiguous_market_does_not_discard_verified_story(self):
         log = {}
         self.net.post.return_value.json.side_effect = [
             {"ok": True, "result": {}}, {"ok": True, "result": {"message_id": 7}},
@@ -161,13 +180,10 @@ class TestMarket(unittest.TestCase):
         with patch.multiple(bot, load_log=lambda: dict(log), save_log=log.update,
                             fetch_all=lambda: [article()], client=api):
             bot.main()
+            self.assertNotIn("__usdt_snapshot__", log)
             self.assertNotIn("__prices_date__", log)
             self.assertIn(bot.news_key(draft()["headline"]), log)
-            bot.main()
-            bot.main()
-        self.assertEqual(self.net.post.call_count, 3)
-        self.assertEqual(log["__prices_date__"], "2026-12-17")
-        self.assertEqual(log["__usdt_snapshot__"]["share"], 6.25)
+            self.assertEqual(self.net.post.call_count, 2)
 
     def test_weekly_and_manual(self):
         with patch.multiple(bot, load_log=lambda: {}, fetch_all=lambda: []):
@@ -210,11 +226,13 @@ class TestMarket(unittest.TestCase):
 
 class TestDigest(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(delivery, "open_ledger", side_effect=sandbox_ledger))
         self.real_send = bot.send
         self.log = {}
         self.out = []
         self.rows = [article()]
         self.llm = Mock()
+        self.llm.with_options.return_value = self.llm
         self.llm.messages.create.side_effect = [reply([draft()]), reply(verdict())]
         self.enterContext(patch.multiple(
             bot, datetime=Clock, client=self.llm, fetch_all=lambda: self.rows,
@@ -222,11 +240,136 @@ class TestDigest(unittest.TestCase):
             load_log=lambda: dict(self.log), save_log=self.log.update,
             prices_shown_today=lambda log: True, time=Mock()))
 
+    def test_german_names(self):
+        self.assertTrue(bot.german_draft("New York prüft den RAISE Act",
+                                         "Die Debatte zum RAISE Act findet in New York statt."))
+
+    def test_proper_names_and_verbs(self):
+        for headline in ["Securities and Exchange Commission untersucht Coinbase",
+                         "Bitcoin durchbricht Kursmarke", "Ethereum überholt Solana",
+                         "BlackRock beantragt Bitcoin-ETF", "Coinbase integriert Lightning Network"]:
+            self.assertTrue(bot.german_draft(headline, "Die Börse nennt weitere Einzelheiten."))
+        self.assertTrue(bot.german_draft("Die SEC ermittelt",
+                                        "Die Securities and Exchange Commission untersucht Coinbase."))
+
+    def test_repair_index_and_batch(self):
+        rows = [article(), article("Other", url="https://example.org/b"), article("Third")]
+        first = draft("Payward launches xStocks")
+        third = dict(first, index=2)
+        second = dict(draft(), index=1)
+        for result in [reply([second]), reply([draft(), draft()]), RuntimeError("offline")]:
+            self.llm.messages.create.reset_mock()
+            self.llm.messages.create.side_effect = [result]
+            repaired = bot.repair_selection([first, second, third], rows, '[{"i":0},{"i":1},{"i":2}]')
+            self.assertEqual(repaired, [second])
+            self.llm.messages.create.assert_called_once()
+
+    def test_repair_long_and_history(self):
+        self.log[bot.news_key(draft()["headline"])] = Clock.utcnow().isoformat()
+        self.llm.messages.create.side_effect = [reply([draft(body="Die Börse meldet es. " * 30)]),
+                                                reply([draft()])]
+        bot.main()
+        self.assertEqual(self.llm.messages.create.call_count, 2)
+        self.assertFalse(self.out)
+
+    def test_repair_preserves_source_and_duplicates(self):
+        rows = [article("Other"), article("Payward launches xStocks", url="https://example.org/b")]
+        self.llm.messages.create.side_effect = [
+            reply([draft(), dict(draft("Payward launches xStocks"), index=1)]),
+            reply([dict(draft(), index=1)])]
+        result = bot.summarize(rows, [])
+        self.assertEqual([row["index"] for row in result], [0])
+        self.llm.messages.create.side_effect = [
+            reply([dict(draft("Payward launches xStocks"), index=1)]),
+            reply([dict(draft(), index=1)])]
+        item, = bot.summarize(rows, [])
+        self.assertEqual(item["index"], 1)
+        self.assertEqual(item["url"], rows[1]["url"])
+        self.assertEqual(item["_raw_title"], rows[1]["title"])
+
+    def test_longer_german_and_original_link(self):
+        text = ("Die Behörde veröffentlichte den Bericht am 17. Dezember. "
+                "Die Angaben betreffen Bitcoin und Ethereum. "
+                "Der Bericht nennt mehrere Anbieter. "
+                "Die Aufsicht erläutert die einzelnen Schritte.")
+        self.assertTrue(bot.german_draft("Die Behörde veröffentlicht Bericht", text))
+        self.assertFalse(bot.german_draft("Die Behörde veröffentlicht Bericht", text + "a"*500 + "."))
+        self.assertTrue(bot.source_link("https://www.sec.gov/newsroom/press-releases/test"))
+        self.assertFalse(bot.source_link("https://www.cryptopanic.com/news/123"))
+
+    def test_dates_and_priority(self):
+        text = "x " * 700 + "Issued on December 17, 2026. " + "y " * 700
+        newer = article("Latest", description="Undated event", published="2026-12-17T14:00:00Z")
+        dated = article("Statement", description=text)
+        rows, payload = bot.candidates([newer, dated], Clock.utcnow())
+        self.assertIs(rows[0], dated)
+        excerpt = json.loads(payload)[0]["desc"]
+        self.assertIn("Issued on December 17, 2026.", excerpt)
+        self.assertIn(excerpt, text)
+        self.assertEqual(bot.evidence_status(dated, verdict()[0], Clock.utcnow()), "accepted")
+        self.assertEqual(bot.evidence_status(newer, verdict()[0], Clock.utcnow()), "not_literal")
+        old = article(description="Issued on December 11, 2026.")
+        vote = dict(verdict()[0], event_day="2026-12-11", time_quote="December 11, 2026")
+        self.assertEqual(bot.evidence_status(old, vote, Clock.utcnow()), "outside_48h")
+
+    def test_reserves_same_batch(self):
+        self.rows = [article("Test " + name, url="https://example.org/" + name)
+                     for name in ("Alpha", "Beta", "Gamma", "Delta", "Sigma", "Theta", "Lambda")]
+        stories = [dict(draft(row["title"] + " meldet Gewinne"), index=i)
+                   for i, row in enumerate(self.rows)]
+        votes = [dict(verdict()[0], i=i) for i in range(7)]
+        for rejected in (0, 2):
+            self.log.clear()
+            self.out.clear()
+            self.llm.messages.create.reset_mock()
+            self.llm.messages.create.side_effect = [reply(stories), reply(votes[rejected:])]
+            bot.main()
+            self.assertEqual(len(self.out), 5)
+            self.assertIn(stories[rejected]["headline"], self.out[0])
+            self.assertEqual(self.llm.messages.create.call_count, 2)
+
+    def test_language_and_layout(self):
+        for value in [draft("Payward will launch xStocks"), draft("Payward launches xStocks"), draft(body="Payward launches xStocks."),
+                      draft(body="Payward meldet den Start. Trading begins today."),
+                      draft(body="Die Firma launches xStocks."), draft(body="Es ist soweit. " * 5),
+                      draft(body="Die Firma\nmeldet den Start."), draft("Die Firma " + "a"*90)]:
+            self.assertFalse(bot.german_draft(value["headline"], value["body"]))
+
+    def test_language_verdict_required(self):
+        schema = bot.output_format("verification")["schema"]["properties"]["verdicts"]["items"]
+        self.assertIn("german", schema["required"])
+        self.assertEqual(schema["properties"]["german"], {"type": "boolean"})
+        vote = verdict()[0]
+        del vote["german"]
+        for value in [vote, dict(vote, german="true"), dict(vote, german=1)]:
+            with self.assertRaises(ValueError):
+                bot.parse_verdicts(reply([value]).content, 1)
+
+    def test_html(self):
+        self.rows = [article(source="A & B <test>", url="https://example.org/a?a=1&b=2",
+                             title="A & B launches xStocks")]
+        self.llm.messages.create.side_effect = [
+            reply([draft("A & B startet xStocks", "A & B meldet den Start.")]), reply(verdict())]
+        bot.main()
+        self.assertEqual(self.out, ['📌 <b>A &amp; B startet xStocks</b>\n\n'
+                                    'A &amp; B meldet den Start.\n\n'
+                                    'Quelle · <a href="https://example.org/a?a=1&amp;b=2">'
+                                    'A &amp; B &lt;test&gt;</a>'])
+
+    def test_unsafe_link(self):
+        for url in ['javascript:alert(1)', 'https://x/"onclick', 'https://a@b/', '//example.org',
+                    'https://cryptopanic.com/news/123', 'https://news.google.com/rss/articles/a']:
+            self.assertFalse(bot.source_link(url))
+        self.rows = [article(url="javascript:alert(1)")]
+        bot.main()
+        self.assertFalse(self.out)
+        self.assertFalse(self.log)
+
     def test_fresh_and_retry(self):
         bot.main()
         self.assertEqual(self.out, ['📌 <b>Payward startet xStocks</b>\n\n'
                                     'Payward meldet den Start von xStocks.\n\n'
-                                    '📰 <a href="https://example.org/a">Payward</a>'])
+                                    'Quelle · <a href="https://example.org/a">Payward</a>'])
         self.rows = [article("A second title", url="https://example.org/a?utm_source=rss")]
         bot.main()
         self.assertEqual(len(self.out), 1)
@@ -240,11 +383,31 @@ class TestDigest(unittest.TestCase):
         self.llm.messages.create.assert_not_called()
         self.assertFalse(self.out)
 
+    def test_new_development_across_sources(self):
+        headline = "ExampleNet unterbricht Auszahlungen"
+        self.log.update(bot.mark_sent([dict(headline=headline, _raw_title="ExampleNet pauses payouts",
+                                       url="https://example.org/pause")], {"__recent_titles__": [headline]}))
+        self.rows = [article("ExampleNet resumes payouts", url="https://example.org/resume",
+                             description="ExampleNet resumed payouts on December 17, 2026.")]
+        update = draft("ExampleNet erlaubt wieder Auszahlungen",
+                       "Die Plattform hat die Auszahlungen am 17. Dezember 2026 wieder aufgenommen.")
+        self.llm.messages.create.side_effect = [reply([update]), reply(verdict())]
+        bot.main()
+        self.assertEqual(len(self.out), 1)
+        review = self.llm.messages.create.call_args.kwargs["messages"][0]["content"]
+        for token in [headline, update["body"], "https://example.org/resume", "Original des Sprechers"]:
+            self.assertIn(token, review)
+        self.rows = [article("Payouts restart", url="https://example.org/reprint")]
+        self.llm.messages.create.side_effect = [reply([update])]
+        bot.main()
+        self.assertEqual(len(self.out), 1)
+        self.assertEqual(self.llm.messages.create.call_count, 3)
+
     def test_hearing(self):
         self.rows = [article("Drake urges Tornado Cash withdrawals",
                              description="Drake warned of a technical risk on December 17, 2026.")]
         self.llm.messages.create.side_effect = [
-            reply([draft("Tornado Cash", "Drake warnt wegen einer Anhörung.")]), reply(verdict())]
+            reply([draft("Drake warnt vor Tornado Cash", "Drake warnt wegen einer Anhörung.")]), reply(verdict())]
         bot.main()
         self.assertFalse(self.out)
 
@@ -279,7 +442,7 @@ class TestDigest(unittest.TestCase):
 
     def test_reviewer_old_event(self):
         self.rows = [article(description="Payward launched xStocks on December 11, 2026.")]
-        vote = dict(i=0, time_quote="December 11, 2026", event_day="2026-12-11")
+        vote = dict(i=0, german=True, time_quote="December 11, 2026", event_day="2026-12-11")
         self.llm.messages.create.side_effect = [reply([draft()]), reply([vote])]
         bot.main()
         self.assertFalse(self.out)
@@ -393,7 +556,7 @@ class TestDigest(unittest.TestCase):
         headline = draft()["headline"]
         self.log.update(__recent_titles__=[headline])
         self.log[bot.news_key(headline)] = "2026-12-11T10:00:00"
-        old = dict(i=0, time_quote="December 11, 2026", event_day="2026-12-11")
+        old = dict(i=0, german=True, time_quote="December 11, 2026", event_day="2026-12-11")
         self.rows = [article(description="Payward launched xStocks on December 11, 2026.")]
         self.llm.messages.create.side_effect = [reply([draft()]), reply([old]),
                                                 reply([draft()]), reply(verdict())]
@@ -584,10 +747,22 @@ class TestDigest(unittest.TestCase):
                b"</pubDate></item></channel></rss>")
         good = reply(verdict())
         bad = response(json.dumps(verdict()) + " PRIVATE")
-        story = reply([draft(body='Payward meldet den Start von "xStocks".')])
+        story = reply([draft(body='Payward hat "xStocks" am 17. Dezember 2026 gestartet.')])
         broken = response(story.content[0].text.replace(chr(92) + '"', '"'))
         self.assertRaises(json.JSONDecodeError, json.loads, broken.content[0].text)
+        english = reply([draft("Payward launches xStocks", "Payward launches xStocks.")])
         cases = [
+            ([english, story, good], "[telegram] confirmed message_id=42", 1),
+            ([english, story, reply([dict(verdict()[0], german=False)])], "reason=language", 0),
+            ([english, story, reply([dict(verdict()[0], time_quote="today")])], "reason=not_literal", 0),
+            ([english, broken], "[repair] exhausted", 0),
+            ([english, english], "reason=language_or_layout", 0),
+            ([english, reply([draft(body="Die SEC hat es genehmigt.")])], "reason=unsupported", 0),
+            ([reply([draft("New York RAISE Act AI regulation in effect January 1")])],
+             "reason=language_or_layout", 0),
+            ([reply([draft(body="Die Firma meldet den Start. Trading begins today.")]), reply([], "stories")],
+             "reason=language_or_layout", 0),
+            ([story, reply([dict(verdict()[0], german=False)])], "reason=language", 0),
             ([story, bad, response("[] []")], "[verification] exhausted", 0),
             ([story, bad, good], "[verification] malformed attempt=1", 1),
             ([story, reply([dict(verdict()[0], time_quote="yesterday")])], "[verification] eligible=0", 0),
@@ -611,7 +786,9 @@ class TestDigest(unittest.TestCase):
                 api, net = Mock(), Mock()
                 net.get.side_effect = lambda url, **kw: Mock(
                     status_code=200, content=xml if url == "https://decrypt.co/feed" else b"<rss/>")
-                create = api.Anthropic.return_value.messages.create
+                instance = api.Anthropic.return_value
+                instance.with_options.return_value = instance
+                create = instance.messages.create
                 create.side_effect = responses
                 confirmed = sends and status != "[telegram] unconfirmed"
                 net.post.return_value.json.return_value = {
@@ -630,19 +807,31 @@ class TestDigest(unittest.TestCase):
                 log = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
                 runpy.run_path("crypto_news_bot.py", run_name="__main__")
                 self.assertEqual(create.call_count, len(responses))
+                self.assertLessEqual(instance.with_options.call_count, 1)
+                if instance.with_options.called:
+                    instance.with_options.assert_called_once_with(max_retries=0, timeout=30)
                 self.assertEqual(net.post.call_count, sends)
                 for call in create.call_args_list:
                     prompt = call.kwargs["messages"][0]["content"]
                     self.assertIn("December 17, 2026", prompt)
-                    self.assertIn("- RECENT", prompt)
+                    if "draft_title" not in prompt:
+                        self.assertIn("- RECENT", prompt)
                     self.assertNotIn("EXPIRED", prompt)
                     self.assertNotIn("UNDATED", prompt)
                 if sends:
-                    self.assertIn('"xStocks"', net.post.call_args.kwargs["json"]["text"])
+                    self.assertEqual(net.post.call_args.kwargs["json"]["link_preview_options"],
+                                     {"is_disabled": True})
+                    body = 'Payward hat "xStocks" am 17. Dezember 2026 gestartet.'
+                    prompt = create.call_args.kwargs["messages"][0]["content"]
+                    self.assertIn(json.dumps(body), prompt)
+                    self.assertIn("Payward launches xStocks on December 17, 2026.", prompt)
+                    self.assertIn("Payward startet xStocks", prompt)
+                    self.assertEqual(net.post.call_args.kwargs["json"]["text"],
+                                     f'📌 <b>Payward startet xStocks</b>\n\n{body}\n\n'
+                                     'Quelle · <a href="https://example.org/a">Decrypt</a>')
                     self.assertIn(f"confirmed_stories={int(confirmed)}", log.getvalue())
                 if not confirmed:
                     self.assertNotIn("[telegram] confirmed", log.getvalue())
-                if not sends:
                     files().write.assert_not_called()
                 self.assertNotIn("PRIVATE", log.getvalue())
                 self.assertIn(status, log.getvalue())
@@ -659,6 +848,224 @@ class TestDigest(unittest.TestCase):
             runpy.run_path("crypto_news_bot.py", run_name="__main__")
         self.assertTrue(http.get.called)
         modules["anthropic"].Anthropic.return_value.messages.create.assert_not_called()
+
+
+
+class TestDelivery(unittest.TestCase):
+    def setUp(self):
+        self.now = Clock(2026, 12, 17, 16, 30, tzinfo=BERLIN)
+        self.log = {}
+        self.state = dict(day="2026-12-17", used=0, confirmed=0, market=False, batch="fixture", held={}, weekly=False,
+                          history=delivery.digest(self.log))
+        self.writes = []
+
+    def store(self, state, history=None):
+        self.state = dict(state)
+        if history is not None:
+            self.log = json.loads(json.dumps(history))
+        self.writes.append(dict(state))
+
+    def reopen(self):
+        return delivery.Ledger(lambda: self.now, self.state, self.store)
+
+    def test_limit_across_restarts(self):
+        for n in range(5):
+            ledger = self.reopen()
+            special = ["market"] if n == 0 else ["weekly"] if n == 4 else []
+            keys = [{f"story-{n}-{i}"} for i in range(5 - len(special))]
+            self.assertTrue(ledger.reserve(special + ["story"] * len(keys), keys))
+            ledger.finish(self.log, 5)
+        self.assertFalse(self.reopen().reserve(["story"], [{"other"}]))
+        self.assertEqual(len(self.writes), 10)
+        self.assertEqual(self.state["used"], 25)
+        self.now = Clock(2026, 12, 18, 0, 1, tzinfo=BERLIN)
+        self.assertTrue(self.reopen().reserve(["market"], []))
+        self.assertEqual(self.state["used"], 1)
+
+    def test_midnight_and_dst(self):
+        self.now = Clock(2026, 12, 17, 23, 59, tzinfo=BERLIN)
+        self.assertFalse(self.reopen().reserve(["story"], [{"a"}]))
+        self.state.update(day="2026-10-25", used=24)
+        self.now = Clock(2026, 10, 25, 2, 30, tzinfo=BERLIN, fold=0)
+        ledger = self.reopen()
+        self.assertTrue(ledger.reserve(["story"], [{"a"}]))
+        ledger.finish(self.log, 1)
+        self.now = self.now.replace(fold=1)
+        self.assertFalse(self.reopen().reserve(["story"], [{"b"}]))
+
+    def test_crash_and_day_change(self):
+        ledger = self.reopen()
+        self.assertTrue(ledger.reserve(["market", "story"], [{"title", "url"}]))
+        self.assertFalse(self.reopen().reserve(["market"], []))
+        self.assertEqual(self.reopen().available(), 23)
+        self.assertFalse(self.reopen().reserve(["story"], [{"url"}]))
+        self.assertTrue(self.reopen().reserve(["story"], [{"new"}]))
+        self.now = self.now.replace(day=18)
+        self.assertEqual(self.reopen().available(), 25)
+        self.assertFalse(self.reopen().reserve(["story"], [{"title"}]))
+        self.now = self.now.replace(day=21)
+        self.assertTrue(self.reopen().reserve(["story"], [{"title"}]))
+
+    def test_partial_receipts_and_restart(self):
+        self.state.update(used=2, confirmed=2, market=True)
+        ledger = self.reopen()
+        self.assertEqual(ledger.available(), 23)
+        self.assertTrue(ledger.reserve(["story"] * 2, [{"a"}, {"b"}]))
+        ledger.finish(self.log, 1)
+        self.assertEqual(self.state["confirmed"], 3)
+        self.assertEqual(self.state["used"], 4)
+        self.assertEqual(self.reopen().available(), 21)
+        self.assertFalse(self.reopen().reserve(["story"], [{"b"}]))
+        self.assertTrue(self.reopen().reserve(["story"], [{"c"}]))
+
+    def test_ambiguous_reprint_then_unrelated_story(self):
+        rows = [article()]
+        api = Mock()
+        api.messages.create.side_effect = [
+            reply([draft()]), reply(verdict()),
+            reply([draft("ExampleNet erweitert Angebot", "Die Plattform erweitert das Angebot.")]),
+            reply(verdict())]
+        with patch.object(delivery, "open_ledger", side_effect=lambda _: self.reopen()), \
+                patch.object(delivery, "git", side_effect=lambda *_: json.dumps(self.log)), \
+                patch.multiple(bot, datetime=Clock, time=Mock(), client=api, save_log=Mock(),
+                               fetch_all=lambda: rows), \
+                patch.object(bot, "send", side_effect=[False, True]) as send:
+            bot.main()
+            self.assertEqual(self.state["confirmed"], 0)
+            self.assertEqual(self.state["used"], 1)
+            self.assertNotIn(bot.news_key(draft()["headline"]), self.log)
+            rows[:] = [article("New title", url="https://example.org/a?utm_source=rss"),
+                       article("Payward launches xStocks", url="https://example.org/reprint")]
+            bot.main()
+            self.assertEqual(api.messages.create.call_count, 2)
+            self.assertEqual(len(self.writes), 2)
+            rows[:] = [article("ExampleNet expands services", url="https://example.org/b",
+                               description="ExampleNet expanded services on December 17, 2026.")]
+            bot.main()
+            self.assertEqual(send.call_count, 2)
+            self.assertIn("ExampleNet", send.call_args.args[0])
+            self.assertEqual(self.state["used"], 2)
+            self.assertEqual(self.state["confirmed"], 1)
+            self.assertEqual(len(self.writes), 4)
+
+    def test_corrupt_counter(self):
+        for n in (True, -1, 26, "1", None):
+            self.state["used"] = n
+            with self.assertRaises(RuntimeError):
+                self.reopen()
+        self.state = {}
+        with self.assertRaises(RuntimeError):
+            self.reopen()
+
+    def test_backup_must_match_checkpoint(self):
+        ledger = self.reopen()
+        with patch.object(delivery, "git", return_value="bad JSON"):
+            self.assertEqual(ledger.history(lambda: {}), {})
+            with self.assertRaises(RuntimeError):
+                ledger.history(lambda: {"outdated": True})
+        with patch.object(delivery, "git", return_value='{"stale": true}'):
+            with self.assertRaises(RuntimeError):
+                ledger.history(lambda: {})
+
+    def test_no_send_on_write_conflict(self):
+        ledger = self.reopen()
+        ledger.store = Mock(side_effect=RuntimeError("conflict"))
+        with patch.object(bot, "fetch_market_snapshot", return_value=("market", None)), \
+                patch.object(delivery, "open_ledger", return_value=ledger), \
+                patch.object(delivery, "git", return_value="{}"), \
+                patch.dict(os.environ, GITHUB_EVENT_NAME="schedule"), \
+                patch.multiple(bot, berlin_now=lambda: self.now, fetch_all=lambda: []), \
+                patch.object(bot, "send") as send, self.assertRaises(RuntimeError):
+            bot.main()
+        send.assert_not_called()
+        ledger.store.assert_called_once()
+
+    def test_concurrent_reservations(self):
+        left, right = self.reopen(), self.reopen()
+
+        def compare_and_swap(state):
+            if self.state["used"]:
+                self.assertNotEqual(self.state["batch"], state["batch"])
+                raise RuntimeError("non-fast-forward")
+            self.store(state)
+
+        left.store = right.store = compare_and_swap
+        self.assertTrue(left.reserve(["story"], [{"key"}]))
+        with self.assertRaises(RuntimeError):
+            right.reserve(["story"], [{"key"}])
+        self.assertEqual(self.state["used"], 1)
+
+    def test_failure_after_send_does_not_lock_other_news(self):
+        ledger = self.reopen()
+        ledger.reserve(["story"], [{"a"}])
+        ledger.store = Mock(side_effect=RuntimeError("storage"))
+        with self.assertRaises(RuntimeError):
+            ledger.finish({"title": "confirmed"}, 1)
+        self.assertFalse(self.reopen().reserve(["story"], [{"a"}]))
+        self.assertTrue(self.reopen().reserve(["story"], [{"b"}]))
+
+    def test_workflow_market_restarts_at_24(self):
+        self.state.update(used=24)
+        net = Mock()
+        net.get.return_value.json.return_value = {"data": {
+            "total_market_cap": {"usd": 123456}, "updated_at": int(self.now.timestamp())}}
+        net.post.return_value.json.return_value = {"ok": True, "result": {"message_id": 42}}
+        def read(*args):
+            self.assertEqual(args[0], "show")
+            return json.dumps(self.state if args[1].endswith(delivery.STATE) else self.log)
+        def post(*args, **kwargs):
+            self.assertTrue(self.state["market"])
+            self.assertEqual(self.state["used"], 25)
+            self.assertFalse(kwargs["allow_redirects"])
+            return net.post.return_value
+        net.post.side_effect = post
+        runtime = dict(env, GITHUB_ACTIONS="true", GITHUB_REPOSITORY="JulsBro/silent-money-bot",
+                       GITHUB_REF="refs/heads/main", GITHUB_EVENT_NAME="schedule")
+        from unittest.mock import mock_open
+        with patch.dict(os.environ, runtime, clear=True), patch("datetime.datetime", Clock), \
+                patch.dict(sys.modules, {"requests": net, "anthropic": Mock()}), \
+                patch.object(delivery, "git", side_effect=read), patch("time.sleep"), \
+                patch.object(delivery, "publish", side_effect=self.store), patch("builtins.open", mock_open()):
+            for _ in range(2):
+                runpy.run_path("crypto_news_bot.py", run_name="__main__")
+        net.post.assert_called_once()
+        self.assertEqual(self.log["__prices_date__"], "2026-12-17")
+        self.assertEqual(self.state["confirmed"], 1)
+
+    def test_sunday_header_and_story(self):
+        self.now = Clock(2026, 12, 20, 19, 0, tzinfo=BERLIN)
+        for start in (23, 24):
+            self.state.update(day="2026-12-20", used=start, weekly=False, held={}, history=delivery.digest({}))
+            ledger = self.reopen()
+            with patch.object(delivery, "open_ledger", return_value=ledger), \
+                    patch.object(delivery, "git", return_value="{}"), \
+                    patch.multiple(bot, berlin_now=lambda: self.now, time=Mock(), save_log=Mock(),
+                                   fetch_all=lambda: [article()], summarize=Mock(return_value=[
+                                       dict(draft(), url="https://example.org/a",
+                                            source_name="Payward", _source=article())]),
+                                   self_check_duplicates=lambda rows, _: rows), \
+                    patch.object(bot, "send", return_value=True) as send:
+                bot.main()
+            self.assertEqual(send.call_count, 25 - start)
+            self.assertEqual(self.state["weekly"], start == 23)
+            self.assertIn("Payward", send.call_args.args[0])
+            self.assertEqual(self.state["used"], 25)
+
+    def test_local_priority_and_privacy(self):
+        rows = [article("Unrelated", source="B"), article("ExampleNet protocol", source="C"),
+                article("Release", source="A", url="https://www.sec.gov/newsroom/release")]
+        with patch.dict(os.environ, EDITORIAL_TOPICS="ExampleNet,PrivateSyntheticAlias"), \
+                patch.object(bot, "datetime", Clock), patch.object(bot, "request_array", return_value=[]) as req, \
+                patch("builtins.print") as output:
+            chosen, payload = bot.candidates(rows, Clock.utcnow())
+            bot.summarize(rows, [])
+        self.assertEqual([r["source"] for r in chosen], ["A", "C", "B"])
+        self.assertNotIn("PrivateSyntheticAlias", payload + str(output.call_args_list) + str(req.call_args))
+        self.assertFalse(bot.editorial_priority(article("ExampleNetwork"), ["ExampleNet"])[1])
+
+    def test_wrong_branch(self):
+        with patch.dict(os.environ, GITHUB_REF="refs/heads/topic"), self.assertRaises(RuntimeError):
+            delivery.open_ledger(lambda: self.now)
 
 
 if __name__ == "__main__":
